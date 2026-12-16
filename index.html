@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KQC2026 操作コンソール（スマホ用）</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --navy: #0f172a;
+    --slate: #334155;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-bd: #fca5a5;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --blue-bd: #93c5fd;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-bd: #86efac;
+    --gold: #d97706;
+    --gold-bg: #fffbeb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    background: var(--bg); color: var(--navy);
+    line-height: 1.4;
+  }
+  button {
+    font-family: inherit; cursor: pointer;
+    touch-action: manipulation;
+    border: none; outline: none;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input, select, textarea { font-family: inherit; }
+
+  /* Header */
+  .topbar {
+    background: var(--navy); color: #fff;
+    padding: 10px 12px;
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  }
+  .topbar-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.02em; }
+  .brand small { font-weight: 500; font-size: 11px; color: #94a3b8; display: block; }
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px;
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+  }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+  .sync-ok .sync-dot { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .sync-busy .sync-dot { background: #facc15; }
+  .sync-err .sync-dot { background: #ef4444; }
+
+  .tv-tools {
+    display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .btn-mini {
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  }
+  .btn-mini:active { background: #334155; }
+  .btn-mini.accent { background: #2563eb; border-color: #3b82f6; }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #fff; border-bottom: 2px solid var(--border);
+    position: sticky; top: 82px; z-index: 40;
+  }
+  .tab-btn {
+    padding: 10px 4px; background: #fff; color: var(--muted);
+    font-size: 12px; font-weight: 700; text-align: center;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn.active {
+    color: var(--navy); border-bottom-color: var(--blue); background: #f8fafc;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 12px; padding-bottom: 60px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-title {
+    font-size: 14px; font-weight: 800; margin: 0 0 8px 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+
+  /* Alert */
+  .banner {
+    padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    margin-bottom: 12px; border: 1px solid;
+  }
+  .banner-info { background: var(--blue-bg); color: #1e40af; border-color: var(--blue-bd); }
+  .banner-warn { background: var(--gold-bg); color: #92400e; border-color: #fcd34d; }
+  .banner-win { background: var(--red); color: #fff; border-color: #991b1b; text-align: center; font-size: 15px; }
+
+  /* Entry List */
+  .entry-row {
+    display: grid; grid-template-columns: 32px 1fr 64px 56px 52px;
+    gap: 6px; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid #e2e8f0;
+  }
+  .entry-row:last-child { border-bottom: none; }
+  .seat-no {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: var(--navy); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+  }
+  .name-input {
+    width: 100%; padding: 8px 10px; font-size: 15px; font-weight: 700;
+    border: 1.5px solid var(--border); border-radius: 8px; background: #fff;
+  }
+  .name-input:focus { border-color: var(--blue); outline: none; background: #f8fafc; }
+  .rank-select {
+    width: 100%; padding: 7px 4px; font-size: 13px; font-weight: 700;
+    border: 1.5px solid var(--border); border-radius: 8px; background: #fff; text-align: center;
+  }
+  .swap-btns { display: flex; gap: 3px; }
+  .swap-btn {
+    flex: 1; padding: 6px 0; border-radius: 6px;
+    background: #e2e8f0; color: var(--navy); font-size: 11px; font-weight: 800;
+  }
+  .swap-btn:active { background: #cbd5e1; }
+  .init-badge {
+    text-align: center; font-size: 12px; font-weight: 800;
+    padding: 5px 4px; border-radius: 6px; background: #f1f5f9; color: var(--slate);
+  }
+  .init-badge.has-adv { background: var(--gold-bg); color: #b45309; border: 1px solid #fcd34d; }
+
+  /* Bulk paste */
+  .bulk-box {
+    background: #f8fafc; border: 1px dashed var(--blue); border-radius: 8px;
+    padding: 10px; margin-bottom: 10px; display: none;
+  }
+  .bulk-box.open { display: block; }
+  .bulk-ta {
+    width: 100%; height: 140px; padding: 8px; font-size: 14px;
+    border: 1px solid var(--border); border-radius: 6px; resize: vertical;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-dark { background: var(--navy); color: #fff; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+
+  /* 2R Grid */
+  .status-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    background: var(--navy); color: #fff; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px;
+  }
+  .stat-chips { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+  .chip { background: #1e293b; padding: 4px 8px; border-radius: 6px; }
+  .chip-red { background: #7f1d1d; color: #fecaca; }
+  .chip-blue { background: #1e3a8a; color: #bfdbfe; }
+
+  .grid-9 {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  @media (max-width: 560px) {
+    .grid-9 { grid-template-columns: repeat(2, 1fr); }
+  }
+  .p-card {
+    background: #fff; border: 2px solid var(--border); border-radius: 10px;
+    padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    position: relative;
+  }
+  .p-card.columbus { border-color: var(--red); background: var(--red-bg); }
+  .p-card.picasso { border-color: var(--blue); background: var(--blue-bg); }
+  .p-card.resting { opacity: 0.65; background: #e2e8f0; border-color: #94a3b8; }
+  .p-card.selected { box-shadow: 0 0 0 3px var(--green); border-color: var(--green); background: var(--green-bg); }
+
+  .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
+  .p-name { font-size: 14px; font-weight: 800; word-break: break-all; }
+  .p-tag {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+    white-space: nowrap;
+  }
+  .tag-red { background: var(--red); color: #fff; }
+  .tag-blue { background: var(--blue); color: #fff; }
+  .tag-gray { background: #475569; color: #fff; }
+  .tag-gold { background: var(--gold); color: #fff; }
+
+  .p-score-row { display: flex; align-items: baseline; justify-content: space-between; }
+  .p-big { font-size: 22px; font-weight: 900; }
+  .p-sub { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+  .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
+  .btn-o {
+    background: var(--red); color: #fff; padding: 10px 0; border-radius: 8px;
+    font-size: 15px; font-weight: 900;
+  }
+  .btn-o:active { transform: scale(0.97); }
+  .btn-x {
+    background: var(--blue); color: #fff; padding: 10px 0; border-radius: 8px;
+    font-size: 15px; font-weight: 900;
+  }
+  .btn-x:active { transform: scale(0.97); }
+
+  /* Final Mode Tabs */
+  .mode-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
+  }
+  .mode-btn {
+    padding: 10px 6px; border-radius: 8px; font-size: 12px; font-weight: 800;
+    background: #fff; color: var(--slate); border: 2px solid var(--border);
+  }
+  .mode-btn.active-red { background: var(--red); color: #fff; border-color: var(--red); }
+  .mode-btn.active-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .mode-btn.active-green { background: var(--green); color: #fff; border-color: var(--green); }
+
+  .timer-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #0f172a; color: #fff; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px;
+  }
+  .timer-val { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; color: #38bdf8; }
+  .timer-val.urgent { color: #f87171; }
+
+  /* Log list */
+  .log-list { max-height: 200px; overflow-y: auto; font-size: 12px; }
+  .log-item {
+    display: flex; justify-content: space-between; padding: 5px 4px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(15,23,42,0.92); color: #fff; padding: 10px 16px;
+    border-radius: 999px; font-size: 13px; font-weight: 700;
+    z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      ピカソの卵杯 〜KQC2026〜
+      <small>スマホ操作コンソール（Vercel＋Upstash同期）</small>
+    </div>
+    <div id="syncPill" class="sync-pill">
+      <span class="sync-dot"></span>
+      <span id="syncText">接続確認中...</span>
+    </div>
+  </div>
+  <div class="tv-tools">
+    <button class="btn-mini accent" id="btnCopyTvUrl">📺 TV画面URLをコピー</button>
+    <button class="btn-mini" id="btnOpenTv">📺 TV画面を開く</button>
+    <button class="btn-mini" id="btnTvSort">並び順: 席順</button>
+    <button class="btn-mini" id="btnPull">🔄 再読込</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="entry">① 1R入力</button>
+  <button class="tab-btn" data-tab="r2">② 2R (7○3×)</button>
+  <button class="tab-btn" data-tab="final">③ Final (100pt)</button>
+  <button class="tab-btn" data-tab="export">④ スプシ連携</button>
+</div>
+
+<div class="container">
+  <div id="envAlert" class="banner banner-warn" style="display:none;"></div>
+
+  <!-- TAB 1: ENTRY -->
+  <section id="tab-entry" class="panel active">
+    <div class="card">
+      <div class="card-title">
+        <span>参加者9名 ＆ 1R順位入力</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" id="btnToggleBulk">📋 9人一括貼付</button>
+          <button class="btn btn-outline" style="padding:5px 10px;font-size:12px;" id="btnClearNames">名前クリア</button>
+        </div>
+      </div>
+
+      <div id="bulkBox" class="bulk-box">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">
+          1行に1名ずつ（最大9名）貼り付けてください：
+        </div>
+        <textarea id="bulkTa" class="bulk-ta" placeholder="田中&#10;佐藤&#10;鈴木..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btnApplyBulkKeep">名前だけ反映</button>
+          <button class="btn btn-dark" id="btnApplyBulkRank">貼り付け順を1R順位(1〜9位)にする</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:32px 1fr 64px 56px 52px;gap:6px;font-size:11px;font-weight:800;color:var(--muted);padding-bottom:4px;border-bottom:2px solid var(--border);">
+        <div style="text-align:center;">No</div>
+        <div>プレイヤー名（Enterで次へ）</div>
+        <div style="text-align:center;">1R順位</div>
+        <div style="text-align:center;">入替</div>
+        <div style="text-align:center;">2R初期○</div>
+      </div>
+      <div id="entryList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">同期ルーム設定 ＆ データ初期化</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+        <label style="font-size:12px;font-weight:700;">ルーム名:</label>
+        <input id="roomInput" type="text" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-weight:700;width:150px;" />
+        <button class="btn btn-outline" style="padding:6px 12px;font-size:12px;" id="btnSwitchRoom">切替</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+        ※通常はデフォルト（<code>kqc2026</code>）のままでOKです。PC側も同じURLの <code>/tv.html</code> を開くだけで自動同期されます。
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline" id="btnResetR2">2Rログだけリセット</button>
+        <button class="btn btn-outline" id="btnResetFinal">Finalログだけリセット</button>
+        <button class="btn btn-danger" id="btnResetAll">全データ初期化</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 2R -->
+  <section id="tab-r2" class="panel">
+    <div class="status-bar">
+      <div class="stat-chips" id="r2Stats"></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnR2Through">スルー</button>
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnR2Undo">↩ 1手戻す</button>
+      </div>
+    </div>
+    <div id="r2Banner"></div>
+    <div id="r2Grid" class="grid-9"></div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="card-title">2R 進行ログ（新しい順）</div>
+      <div id="r2Log" class="log-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: FINAL -->
+  <section id="tab-final" class="panel">
+    <div class="status-bar">
+      <div class="stat-chips" id="fStats"></div>
+      <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnFUndo">↩ 1手戻す</button>
+    </div>
+
+    <div id="fWinBanner"></div>
+
+    <div class="mode-bar">
+      <button class="mode-btn active-red" data-fmode="red">🔴 赤ボタン<br><small>Columbus +4pt</small></button>
+      <button class="mode-btn" data-fmode="blue">🔵 青→ボード<br><small>点灯者+2 / 他+1</small></button>
+      <button class="mode-btn" data-fmode="through">⬜ スルーボード<br><small>全員 +1pt</small></button>
+    </div>
+
+    <div id="boardControl" class="card" style="display:none;">
+      <div class="timer-box">
+        <div>
+          <div style="font-size:11px;color:#94a3b8;font-weight:700;">ボード記入タイマー（TV連動）</div>
+          <div id="timerDisplay" class="timer-val">10.0s</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary" style="padding:7px 12px;font-size:12px;" id="btnTimerStart">▶ 10秒開始</button>
+          <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnTimerReset">リセット</button>
+        </div>
+      </div>
+
+      <div id="bluePickerArea" style="margin-bottom:10px;display:none;">
+        <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--blue);">
+          STEP 1：青ボタンが点灯した Picasso プレイヤーを選択
+        </div>
+        <div id="bluePickerBtns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+      </div>
+
+      <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--green);" id="boardStepLabel">
+        ボード正解者をタップして選択（複数可）
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <button class="btn btn-green" style="flex:1;" id="btnCommitBoard">✅ 選択した正解者で確定する</button>
+        <button class="btn btn-outline" id="btnClearBoardSel">選択クリア</button>
+      </div>
+    </div>
+
+    <div id="fGrid" class="grid-9"></div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="card-title">Final 進行ログ（新しい順）</div>
+      <div id="fLog" class="log-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: EXPORT -->
+  <section id="tab-export" class="panel">
+    <div class="card">
+      <div class="card-title">Googleスプレッドシート貼り付け用（TSVコピー）</div>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        ボタンを押してコピーし、GoogleスプレッドシートのA1セルにそのまま「貼り付け（Ctrl+V / ペースト）」できます。
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" id="btnCopySummary">📋 総合結果をコピー</button>
+        <button class="btn btn-outline" id="btnCopyR2">📋 2Rログをコピー</button>
+        <button class="btn btn-outline" id="btnCopyFinal">📋 Finalログをコピー</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">CSVファイル出力</div>
+      <button class="btn btn-dark" id="btnDownloadCsv">⬇ 全結果まとめCSVをダウンロード</button>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  const params = new URLSearchParams(location.search);
+  let ROOM_ID = (params.get("room") || "kqc2026").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "kqc2026";
+  const LOCAL_KEY = () => "kqc2026_state_" + ROOM_ID;
+
+  // 初期状態
+  function createInitialState() {
+    const players = [];
+    for (let i = 0; i < 9; i++) {
+      players.push({ id: i, name: "", r1Rank: i + 1 });
+    }
+    return {
+      version: 1,
+      updatedAt: Date.now(),
+      activeView: "r2",   // "r2" | "final" (TV側の自動切替用)
+      tvSort: "seat",     // "seat" | "rank"
+      players: players,
+      r2Logs: [],         // { type: "o"|"x"|"through", pid?: number }
+      finalLogs: [],      // { mode: "red"|"blue"|"through", buzzerPid?: number, buzzerCorrect?: boolean, boardCorrectPids?: number[] }
+      timerEndAt: 0       // 10秒タイマー終了時刻(ms) TV連動用
+    };
+  }
+
+  let state = createInitialState();
+  let currentTab = "entry";
+  let finalMode = "red"; // "red" | "blue" | "through"
+  let selectedBluePid = null;
+  let selectedBoardPids = new Set();
+  let syncTimer = null;
+  let localTimerInterval = null;
+
+  // Toast
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function displayName(p) {
+    return (p.name && p.name.trim()) ? p.name.trim() : ("プレイヤー" + (p.id + 1));
+  }
+
+  // 1R順位 → 2R初期○ (9名仕様: 1位=3, 2位=2, 3-4位=1, 5-9位=0)
+  function getInitO(r1Rank) {
+    if (r1Rank === 1) return 3;
+    if (r1Rank === 2) return 2;
+    if (r1Rank <= 4) return 1;
+    return 0;
+  }
+
+  // 2R計算エンジン
+  function computeR2() {
+    const stats = state.players.map(p => ({
+      id: p.id,
+      name: displayName(p),
+      r1Rank: p.r1Rank,
+      initO: getInitO(p.r1Rank),
+      gotO: 0,
+      o: getInitO(p.r1Rank),
+      x: 0,
+      status: "active", // "win" | "auto_win" | "lose" | "active"
+      finishQ: null
+    }));
+
+    let qCount = 0;
+    for (let idx = 0; idx < state.r2Logs.length; idx++) {
+      const log = state.r2Logs[idx];
+      qCount++;
+      if (log.type === "o" && log.pid !== undefined) {
+        const s = stats[log.pid];
+        if (s && s.status === "active") {
+          s.gotO++;
+          s.o++;
+          if (s.o >= 7) {
+            s.status = "win";
+            s.finishQ = qCount;
+          }
+        }
+      } else if (log.type === "x" && log.pid !== undefined) {
+        const s = stats[log.pid];
+        if (s && s.status === "active") {
+          s.x++;
+          if (s.x >= 3) {
+            s.status = "lose";
+            s.finishQ = qCount;
+          }
+        }
+      }
+      // 自動勝ち抜けチェック: 勝ち抜け人数 + 残存人数 <= 4
+      const winCount = stats.filter(s => s.status === "win" || s.status === "auto_win").length;
+      const activeList = stats.filter(s => s.status === "active");
+      if (winCount < 4 && (winCount + activeList.length) <= 4 && activeList.length > 0) {
+        activeList.forEach(s => {
+          s.status = "auto_win";
+          s.finishQ = qCount;
+        });
+      }
+    }
+
+    // 順位ソート用 (Columbus 4名決定)
+    const sorted = [...stats].sort((a, b) => {
+      const rankTier = s => (s.status === "win" || s.status === "auto_win") ? 2 : (s.status === "active" ? 1 : 0);
+      if (rankTier(b) !== rankTier(a)) return rankTier(b) - rankTier(a);
+      if (rankTier(a) === 2) {
+        if ((a.finishQ || 999) !== (b.finishQ || 999)) return (a.finishQ || 999) - (b.finishQ || 999);
+      }
+      if (b.o !== a.o) return b.o - a.o;
+      if (a.x !== b.x) return a.x - b.x;
+      return a.r1Rank - b.r1Rank;
+    });
+
+    sorted.forEach((s, idx) => {
+      s.r2Rank = idx + 1;
+      s.course = idx < 4 ? "Columbus" : "Picasso";
+    });
+
+    const winCount = stats.filter(s => s.status === "win" || s.status === "auto_win").length;
+    const loseCount = stats.filter(s => s.status === "lose").length;
+    const isFinished = winCount >= 4 || qCount >= 50;
+
+    return { stats, sorted, qCount, winCount, loseCount, isFinished };
+  }
+
+  // Final計算エンジン
+  function computeFinal(r2) {
+    const stats = state.players.map(p => {
+      const r2s = r2.stats[p.id];
+      return {
+        id: p.id,
+        name: displayName(p),
+        r1Rank: p.r1Rank,
+        course: r2s.course, // "Columbus" | "Picasso"
+        pts: 0,
+        btnOk: 0,
+        brdOk: 0,
+        totalOk: 0,
+        ng: 0,
+        rest: 0
+      };
+    });
+
+    for (const log of state.finalLogs) {
+      // まず1問経過で現在の休みを1減らす（ただしこの問題で誤答した人は後で上書き）
+      const wasResting = stats.map(s => s.rest > 0);
+      stats.forEach(s => { if (s.rest > 0) s.rest--; });
+
+      if (log.mode === "red") {
+        const s = stats[log.buzzerPid];
+        if (s && !wasResting[s.id]) {
+          if (log.buzzerCorrect) {
+            s.pts += 4;
+            s.btnOk++;
+            s.totalOk++;
+          } else {
+            s.ng++;
+            // Columbus: N回目誤答で N-1 問休み
+            s.rest = Math.max(0, s.ng - 1);
+          }
+        }
+      } else if (log.mode === "blue") {
+        const bSet = new Set(log.boardCorrectPids || []);
+        const bPid = log.buzzerPid;
+        stats.forEach(s => {
+          if (wasResting[s.id]) return;
+          if (s.id === bPid) {
+            if (bSet.has(s.id)) {
+              s.pts += 2;
+              s.btnOk++;
+              s.totalOk++;
+            } else {
+              s.ng++;
+              // Picasso: N回目誤答で N 問休み
+              s.rest = s.ng;
+            }
+          } else {
+            if (bSet.has(s.id)) {
+              s.pts += 1;
+              s.brdOk++;
+              s.totalOk++;
+            }
+          }
+        });
+      } else if (log.mode === "through") {
+        const bSet = new Set(log.boardCorrectPids || []);
+        stats.forEach(s => {
+          if (wasResting[s.id]) return;
+          if (bSet.has(s.id)) {
+            s.pts += 1;
+            s.brdOk++;
+            s.totalOk++;
+          }
+        });
+      }
+    }
+
+    // 順位判定: ①ポイント高 → ②合計正解数少 → ③1R順位高
+    const sorted = [...stats].sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      if (a.totalOk !== b.totalOk) return a.totalOk - b.totalOk;
+      return a.r1Rank - b.r1Rank;
+    });
+    sorted.forEach((s, idx) => { s.rank = idx + 1; });
+
+    const maxPts = Math.max(...stats.map(s => s.pts));
+    const isFinished = maxPts >= 100;
+    const winner = isFinished ? sorted[0] : null;
+
+    return { stats, sorted, qCount: state.finalLogs.length, maxPts, isFinished, winner };
+  }
+
+  // ==========================================
+  // 同期（Vercel /api/state + localStorage）
+  // ==========================================
+  function setSyncBadge(mode, text) {
+    const pill = document.getElementById("syncPill");
+    pill.className = "sync-pill " + (mode === "ok" ? "sync-ok" : mode === "busy" ? "sync-busy" : "sync-err");
+    document.getElementById("syncText").textContent = text;
+  }
+
+  function saveLocal() {
+    try { localStorage.setItem(LOCAL_KEY(), JSON.stringify(state)); } catch (e) {}
+  }
+
+  function schedulePush() {
+    state.updatedAt = Date.now();
+    saveLocal();
+    setSyncBadge("busy", "送信中...");
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(pushToServer, 120);
+  }
+
+  async function pushToServer() {
+    try {
+      const res = await fetch(`/api/state?room=${encodeURIComponent(ROOM_ID)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        document.getElementById("envAlert").style.display = "none";
+        setSyncBadge("ok", "同期OK (" + ROOM_ID + ")");
+      } else if (data.error === "ENV_NOT_SET") {
+        setSyncBadge("err", "Redis未設定");
+        const box = document.getElementById("envAlert");
+        box.textContent = "⚠ " + data.message;
+        box.style.display = "block";
+      } else {
+        setSyncBadge("err", "同期エラー");
+      }
+    } catch (e) {
+      setSyncBadge("err", "オフライン保存中");
+    }
+  }
+
+  async function pullFromServer(isInit) {
+    setSyncBadge("busy", "読込中...");
+    try {
+      const res = await fetch(`/api/state?room=${encodeURIComponent(ROOM_ID)}&t=${Date.now()}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        document.getElementById("envAlert").style.display = "none";
+        if (data.state && data.state.players) {
+          state = data.state;
+          saveLocal();
+          renderAll(true);
+          setSyncBadge("ok", "同期OK (" + ROOM_ID + ")");
+          if (!isInit) showToast("最新データを読み込みました");
+        } else {
+          // サーバーが空ならローカルまたは初期状態を送信
+          if (isInit) {
+            try {
+              const saved = localStorage.getItem(LOCAL_KEY());
+              if (saved) state = JSON.parse(saved);
+            } catch (e) {}
+          }
+          renderAll(true);
+          await pushToServer();
+        }
+      } else if (data.error === "ENV_NOT_SET") {
+        setSyncBadge("err", "Redis未設定");
+        const box = document.getElementById("envAlert");
+        box.textContent = "⚠ " + data.message;
+        box.style.display = "block";
+        renderAll(true);
+      } else {
+        setSyncBadge("err", "接続エラー");
+        renderAll(true);
+      }
+    } catch (e) {
+      try {
+        const saved = localStorage.getItem(LOCAL_KEY());
+        if (saved) state = JSON.parse(saved);
+      } catch (err) {}
+      setSyncBadge("err", "ローカル動作中");
+      renderAll(true);
+    }
+  }
+
+  // ==========================================
+  // 描画: TAB 1 (Entry) - IME安全設計
+  // ==========================================
+  function buildEntryList() {
+    const wrap = document.getElementById("entryList");
+    wrap.innerHTML = "";
+    state.players.forEach((p, idx) => {
+      const row = document.createElement("div");
+      row.className = "entry-row";
+
+      const no = document.createElement("div");
+      no.className = "seat-no";
+      no.textContent = idx + 1;
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "name-input";
+      inp.id = "pname_" + idx;
+      inp.placeholder = "プレイヤー" + (idx + 1);
+      inp.value = p.name || "";
+      inp.addEventListener("input", () => {
+        state.players[idx].name = inp.value;
+        schedulePush();
+      });
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          const nextIdx = e.shiftKey ? idx - 1 : idx + 1;
+          const nextEl = document.getElementById("pname_" + nextIdx);
+          if (nextEl) nextEl.focus();
+        }
+      });
+
+      const sel = document.createElement("select");
+      sel.className = "rank-select";
+      sel.id = "prank_" + idx;
+      for (let r = 1; r <= 9; r++) {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r + "位";
+        if (p.r1Rank === r) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      sel.addEventListener("change", () => {
+        const newRank = Number(sel.value);
+        const oldRank = state.players[idx].r1Rank;
+        const other = state.players.find(x => x.id !== idx && x.r1Rank === newRank);
+        if (other) other.r1Rank = oldRank;
+        state.players[idx].r1Rank = newRank;
+        updateEntryRanksUI();
+        schedulePush();
+      });
+
+      const swaps = document.createElement("div");
+      swaps.className = "swap-btns";
+      const upBtn = document.createElement("button");
+      upBtn.className = "swap-btn";
+      upBtn.textContent = "▲";
+      upBtn.addEventListener("click", () => shiftRank(idx, -1));
+      const dnBtn = document.createElement("button");
+      dnBtn.className = "swap-btn";
+      dnBtn.textContent = "▼";
+      dnBtn.addEventListener("click", () => shiftRank(idx, 1));
+      swaps.appendChild(upBtn);
+      swaps.appendChild(dnBtn);
+
+      const adv = document.createElement("div");
+      adv.className = "init-badge";
+      adv.id = "padv_" + idx;
+
+      row.appendChild(no);
+      row.appendChild(inp);
+      row.appendChild(sel);
+      row.appendChild(swaps);
+      row.appendChild(adv);
+      wrap.appendChild(row);
+    });
+    updateEntryRanksUI();
+  }
+
+  function shiftRank(pid, delta) {
+    const cur = state.players[pid].r1Rank;
+    const target = cur + delta;
+    if (target < 1 || target > 9) return;
+    const other = state.players.find(p => p.r1Rank === target);
+    if (other) other.r1Rank = cur;
+    state.players[pid].r1Rank = target;
+    updateEntryRanksUI();
+    schedulePush();
+  }
+
+  function updateEntryRanksUI() {
+    state.players.forEach((p, idx) => {
+      const sel = document.getElementById("prank_" + idx);
+      if (sel) sel.value = p.r1Rank;
+      const adv = document.getElementById("padv_" + idx);
+      if (adv) {
+        const o = getInitO(p.r1Rank);
+        adv.textContent = o + "○";
+        adv.className = "init-badge" + (o > 0 ? " has-adv" : "");
+      }
+    });
+  }
+
+  // ==========================================
+  // 描画: TAB 2 (2R)
+  // ==========================================
+  function renderR2() {
+    const r2 = computeR2();
+    document.getElementById("r2Stats").innerHTML = `
+      <span class="chip">問題: ${r2.qCount} / 50</span>
+      <span class="chip chip-red">勝抜(Columbus): ${r2.winCount} / 4</span>
+      <span class="chip chip-blue">負抜(3×): ${r2.loseCount}</span>
+    `;
+
+    const banner = document.getElementById("r2Banner");
+    if (r2.isFinished) {
+      banner.innerHTML = `<div class="banner banner-win">🏁 2R終了！Columbus（4名）とPicasso（5名）が確定しました → 「③ Final」へ</div>`;
+    } else {
+      banner.innerHTML = "";
+    }
+
+    const grid = document.getElementById("r2Grid");
+    grid.innerHTML = "";
+    r2.stats.forEach(s => {
+      const card = document.createElement("div");
+      const isWin = s.status === "win" || s.status === "auto_win";
+      const isLose = s.status === "lose";
+      card.className = "p-card" + (isWin ? " columbus" : isLose ? " picasso" : "");
+
+      let tagHtml = `<span class="p-tag tag-gray">1R ${s.r1Rank}位</span>`;
+      if (s.status === "win") tagHtml = `<span class="p-tag tag-red">★勝ち抜け</span>`;
+      else if (s.status === "auto_win") tagHtml = `<span class="p-tag tag-red">★自動勝抜</span>`;
+      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-blue">×負け抜け</span>`;
+      else if (s.o === 6 && s.x === 2) tagHtml = `<span class="p-tag tag-gold">🔥Wリーチ</span>`;
+      else if (s.o === 6) tagHtml = `<span class="p-tag tag-gold">🔥リーチ</span>`;
+      else if (s.x === 2) tagHtml = `<span class="p-tag tag-blue">⚠2×</span>`;
+
+      const disabled = (s.status !== "active" || r2.isFinished) ? "disabled" : "";
+
+      card.innerHTML = `
+        <div class="p-head">
+          <div class="p-name">${escapeHtml(s.name)}</div>
+          ${tagHtml}
+        </div>
+        <div class="p-score-row">
+          <div class="p-big" style="color:var(--red);">${s.o}<span style="font-size:13px;">○</span></div>
+          <div class="p-big" style="color:var(--blue);">${s.x}<span style="font-size:13px;">×</span></div>
+        </div>
+        <div class="p-sub">初期${s.initO}○ / 獲得${s.gotO}○ → 暫定${s.course}</div>
+        <div class="btn-pair">
+          <button class="btn-o" data-r2-act="o" data-pid="${s.id}" ${disabled}>○</button>
+          <button class="btn-x" data-r2-act="x" data-pid="${s.id}" ${disabled}>×</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // ログ表示
+    const logEl = document.getElementById("r2Log");
+    if (state.r2Logs.length === 0) {
+      logEl.innerHTML = `<div style="color:var(--muted);padding:8px;">まだ記録がありません</div>`;
+    } else {
+      logEl.innerHTML = state.r2Logs.map((l, i) => {
+        const q = i + 1;
+        const txt = l.type === "through" ? "スルー" : (l.type === "o" ? "○ " : "× ") + displayName(state.players[l.pid]);
+        return `<div class="log-item"><strong>Q${q}</strong><span>${escapeHtml(txt)}</span></div>`;
+      }).reverse().join("");
+    }
+  }
+
+  // ==========================================
+  // 描画: TAB 3 (Final)
+  // ==========================================
+  function renderFinal() {
+    const r2 = computeR2();
+    const f = computeFinal(r2);
+
+    document.getElementById("fStats").innerHTML = `
+      <span class="chip">第 ${f.qCount + 1} 問目</span>
+      <span class="chip" style="background:#b45309;">トップ: ${f.maxPts} / 100pt</span>
+    `;
+
+    const winEl = document.getElementById("fWinBanner");
+    if (f.isFinished && f.winner) {
+      winEl.innerHTML = `<div class="banner banner-win">👑 100pt到達！優勝：${escapeHtml(f.winner.name)}（${f.winner.pts}pt / 正解${f.winner.totalOk}回）</div>`;
+    } else {
+      winEl.innerHTML = "";
+    }
+
+    // モードボタン更新
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.className = "mode-btn";
+      if (btn.dataset.fmode === finalMode) {
+        btn.classList.add(finalMode === "red" ? "active-red" : finalMode === "blue" ? "active-blue" : "active-green");
+      }
+    });
+
+    const boardCtrl = document.getElementById("boardControl");
+    const blueArea = document.getElementById("bluePickerArea");
+    if (finalMode === "red") {
+      boardCtrl.style.display = "none";
+    } else {
+      boardCtrl.style.display = "block";
+      if (finalMode === "blue") {
+        blueArea.style.display = "block";
+        document.getElementById("boardStepLabel").textContent =
+          "STEP 2：全員ボードの正解者をタップ選択（点灯者が不正解なら選ばず確定→誤答休み適用）";
+        const blueBtns = document.getElementById("bluePickerBtns");
+        blueBtns.innerHTML = "";
+        f.stats.filter(s => s.course === "Picasso").forEach(s => {
+          const b = document.createElement("button");
+          const isSel = selectedBluePid === s.id;
+          b.className = "btn " + (isSel ? "btn-primary" : "btn-outline");
+          b.style.padding = "7px 10px";
+          b.style.fontSize = "12px";
+          b.disabled = s.rest > 0 || f.isFinished;
+          b.textContent = s.name + (s.rest > 0 ? ` (休${s.rest})` : "");
+          b.addEventListener("click", () => {
+            selectedBluePid = s.id;
+            renderFinal();
+          });
+          blueBtns.appendChild(b);
+        });
+      } else {
+        blueArea.style.display = "none";
+        document.getElementById("boardStepLabel").textContent =
+          "スルー全員ボード：正解者をタップ選択して確定（全員 +1pt・誤答ペナルティなし）";
+      }
+    }
+
+    const grid = document.getElementById("fGrid");
+    grid.innerHTML = "";
+    f.stats.forEach(s => {
+      const isCol = s.course === "Columbus";
+      const isRest = s.rest > 0;
+      const isBoardSel = selectedBoardPids.has(s.id);
+      const card = document.createElement("div");
+      card.className = "p-card " + (isRest ? "resting" : (isBoardSel && finalMode !== "red" ? "selected" : (isCol ? "columbus" : "picasso")));
+
+      const badge = isRest
+        ? `<span class="p-tag tag-gray">⏸ 休あと${s.rest}問</span>`
+        : (isCol ? `<span class="p-tag tag-red">赤 Columbus</span>` : `<span class="p-tag tag-blue">青 Picasso</span>`);
+
+      let actionHtml = "";
+      if (finalMode === "red") {
+        if (isCol) {
+          const dis = (isRest || f.isFinished) ? "disabled" : "";
+          const nextRest = s.ng; // 次回は(ng+1)-1 = ng問休み
+          actionHtml = `
+            <div class="btn-pair">
+              <button class="btn-o" data-f-red="ok" data-pid="${s.id}" ${dis}>+4pt</button>
+              <button class="btn-x" data-f-red="ng" data-pid="${s.id}" ${dis}>×(休${nextRest})</button>
+            </div>
+          `;
+        } else {
+          actionHtml = `<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">Picasso（青モードで操作）</div>`;
+        }
+      } else {
+        // ボード選択モード
+        const dis = (isRest || f.isFinished) ? "disabled" : "";
+        const isBlueBuzzer = (finalMode === "blue" && selectedBluePid === s.id);
+        const ptLabel = isBlueBuzzer ? "+2pt (点灯者)" : "+1pt (ボード)";
+        actionHtml = `
+          <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:12px;" data-f-board="${s.id}" ${dis}>
+            ${isBoardSel ? "✅ 正解選択中 (" + ptLabel + ")" : "タップで正解選択 (" + ptLabel + ")"}
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="p-head">
+          <div class="p-name">${escapeHtml(s.name)}</div>
+          ${badge}
+        </div>
+        <div class="p-score-row">
+          <div class="p-big">${s.pts}<span style="font-size:12px;">pt</span></div>
+          <div class="p-sub">${s.rank}位 / 正解${s.totalOk} / 誤答${s.ng}</div>
+        </div>
+        ${actionHtml}
+      `;
+      grid.appendChild(card);
+    });
+
+    // ログ表示
+    const logEl = document.getElementById("fLog");
+    if (state.finalLogs.length === 0) {
+      logEl.innerHTML = `<div style="color:var(--muted);padding:8px;">まだ記録がありません</div>`;
+    } else {
+      logEl.innerHTML = state.finalLogs.map((l, i) => {
+        const q = i + 1;
+        let desc = "";
+        if (l.mode === "red") {
+          desc = `🔴 ${displayName(state.players[l.buzzerPid])} ${l.buzzerCorrect ? "正解(+4pt)" : "誤答(×)"}`;
+        } else if (l.mode === "blue") {
+          const bn = displayName(state.players[l.buzzerPid]);
+          const cnt = (l.boardCorrectPids || []).length;
+          const selfOk = (l.boardCorrectPids || []).includes(l.buzzerPid);
+          desc = `🔵 点灯:${bn}(${selfOk ? "+2pt" : "誤答×"}) / ボード正解${cnt}名`;
+        } else {
+          desc = `⬜ スルーボード / 正解${(l.boardCorrectPids || []).length}名`;
+        }
+        return `<div class="log-item"><strong>Q${q}</strong><span>${escapeHtml(desc)}</span></div>`;
+      }).reverse().join("");
+    }
+  }
+
+  function renderAll(rebuildEntry) {
+    if (rebuildEntry) buildEntryList();
+    else updateEntryRanksUI();
+    document.getElementById("roomInput").value = ROOM_ID;
+    document.getElementById("btnTvSort").textContent = "並び順: " + (state.tvSort === "seat" ? "席順" : "順位順");
+    renderR2();
+    renderFinal();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+
+  // ==========================================
+  // イベントリスナー
+  // ==========================================
+  // タブ切替
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentTab = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + currentTab).classList.add("active");
+      if (currentTab === "r2" || currentTab === "final") {
+        if (state.activeView !== currentTab) {
+          state.activeView = currentTab;
+          schedulePush();
+        }
+      }
+      renderAll(false);
+    });
+  });
+
+  // TV操作ボタン
+  function getTvUrl() {
+    const base = location.origin + location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/");
+    return base + "tv.html" + (ROOM_ID !== "kqc2026" ? ("?room=" + encodeURIComponent(ROOM_ID)) : "");
+  }
+  document.getElementById("btnCopyTvUrl").addEventListener("click", () => {
+    const url = getTvUrl();
+    copyText(url, "TV画面URLをコピーしました！PCで開いてください");
+  });
+  document.getElementById("btnOpenTv").addEventListener("click", () => {
+    window.open(getTvUrl(), "_blank");
+  });
+  document.getElementById("btnTvSort").addEventListener("click", () => {
+    state.tvSort = state.tvSort === "seat" ? "rank" : "seat";
+    document.getElementById("btnTvSort").textContent = "並び順: " + (state.tvSort === "seat" ? "席順" : "順位順");
+    schedulePush();
+    showToast("TV画面の並び順を「" + (state.tvSort === "seat" ? "席順" : "順位順") + "」に変更しました");
+  });
+  document.getElementById("btnPull").addEventListener("click", () => pullFromServer(false));
+
+  // 一括貼り付け・クリア
+  document.getElementById("btnToggleBulk").addEventListener("click", () => {
+    document.getElementById("bulkBox").classList.toggle("open");
+  });
+  document.getElementById("btnClearNames").addEventListener("click", () => {
+    if (!confirm("9名のプレイヤー名をすべて空欄にしますか？")) return;
+    state.players.forEach(p => p.name = "");
+    renderAll(true);
+    schedulePush();
+  });
+  function applyBulk(assignRank) {
+    const lines = document.getElementById("bulkTa").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    for (let i = 0; i < 9; i++) {
+      if (lines[i] !== undefined) state.players[i].name = lines[i];
+      if (assignRank) state.players[i].r1Rank = i + 1;
+    }
+    document.getElementById("bulkBox").classList.remove("open");
+    renderAll(true);
+    schedulePush();
+    showToast("プレイヤー名を反映しました");
+  }
+  document.getElementById("btnApplyBulkKeep").addEventListener("click", () => applyBulk(false));
+  document.getElementById("btnApplyBulkRank").addEventListener("click", () => applyBulk(true));
+
+  // ルーム切替・リセット
+  document.getElementById("btnSwitchRoom").addEventListener("click", () => {
+    const val = document.getElementById("roomInput").value.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "kqc2026";
+    ROOM_ID = val;
+    const u = new URL(location.href);
+    if (ROOM_ID === "kqc2026") u.searchParams.delete("room");
+    else u.searchParams.set("room", ROOM_ID);
+    history.replaceState(null, "", u.toString());
+    pullFromServer(false);
+  });
+  document.getElementById("btnResetR2").addEventListener("click", () => {
+    if (!confirm("2Rのログをすべてリセットしますか？")) return;
+    state.r2Logs = [];
+    renderAll(false);
+    schedulePush();
+    showToast("2Rログをリセットしました");
+  });
+  document.getElementById("btnResetFinal").addEventListener("click", () => {
+    if (!confirm("Finalのログをすべてリセットしますか？")) return;
+    state.finalLogs = [];
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    renderAll(false);
+    schedulePush();
+    showToast("Finalログをリセットしました");
+  });
+  document.getElementById("btnResetAll").addEventListener("click", () => {
+    if (!confirm("プレイヤー名・2R・Finalの全データを初期化しますか？")) return;
+    state = createInitialState();
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    renderAll(true);
+    schedulePush();
+    showToast("全データを初期化しました");
+  });
+
+  // 2R操作 (イベント委譲)
+  document.getElementById("r2Grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-r2-act]");
+    if (!btn || btn.disabled) return;
+    const act = btn.dataset.r2Act;
+    const pid = Number(btn.dataset.pid);
+    state.r2Logs.push({ type: act, pid });
+    state.activeView = "r2";
+    renderR2();
+    renderFinal();
+    schedulePush();
+  });
+  document.getElementById("btnR2Through").addEventListener("click", () => {
+    const r2 = computeR2();
+    if (r2.isFinished) return;
+    state.r2Logs.push({ type: "through" });
+    state.activeView = "r2";
+    renderR2();
+    schedulePush();
+  });
+  document.getElementById("btnR2Undo").addEventListener("click", () => {
+    if (state.r2Logs.length === 0) return;
+    state.r2Logs.pop();
+    renderR2();
+    renderFinal();
+    schedulePush();
+    showToast("2Rを1手戻しました");
+  });
+
+  // Final操作
+  document.querySelectorAll(".mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      finalMode = btn.dataset.fmode;
+      selectedBluePid = null;
+      selectedBoardPids.clear();
+      renderFinal();
+    });
+  });
+
+  document.getElementById("fGrid").addEventListener("click", (e) => {
+    const redBtn = e.target.closest("button[data-f-red]");
+    if (redBtn && !redBtn.disabled) {
+      const pid = Number(redBtn.dataset.pid);
+      const isOk = redBtn.dataset.fRed === "ok";
+      state.finalLogs.push({ mode: "red", buzzerPid: pid, buzzerCorrect: isOk });
+      state.activeView = "final";
+      state.timerEndAt = 0;
+      renderFinal();
+      schedulePush();
+      return;
+    }
+    const brdBtn = e.target.closest("button[data-f-board]");
+    if (brdBtn && !brdBtn.disabled) {
+      const pid = Number(brdBtn.dataset.fBoard);
+      if (selectedBoardPids.has(pid)) selectedBoardPids.delete(pid);
+      else selectedBoardPids.add(pid);
+      renderFinal();
+    }
+  });
+
+  document.getElementById("btnCommitBoard").addEventListener("click", () => {
+    if (finalMode === "blue" && selectedBluePid === null) {
+      showToast("先に青ボタンが点灯したプレイヤーを選んでください");
+      return;
+    }
+    state.finalLogs.push({
+      mode: finalMode,
+      buzzerPid: finalMode === "blue" ? selectedBluePid : undefined,
+      boardCorrectPids: Array.from(selectedBoardPids)
+    });
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    state.activeView = "final";
+    state.timerEndAt = 0;
+    renderFinal();
+    schedulePush();
+    showToast("ボード結果を反映しました");
+  });
+
+  document.getElementById("btnClearBoardSel").addEventListener("click", () => {
+    selectedBoardPids.clear();
+    renderFinal();
+  });
+
+  document.getElementById("btnFUndo").addEventListener("click", () => {
+    if (state.finalLogs.length === 0) return;
+    state.finalLogs.pop();
+    renderFinal();
+    schedulePush();
+    showToast("Finalを1手戻しました");
+  });
+
+  // 10秒タイマー（TV連動）
+  function updateTimerDisplay() {
+    const el = document.getElementById("timerDisplay");
+    if (!state.timerEndAt || state.timerEndAt <= Date.now()) {
+      el.textContent = state.timerEndAt ? "0.0s (終了!)" : "10.0s";
+      el.classList.toggle("urgent", Boolean(state.timerEndAt));
+      return;
+    }
+    const rem = Math.max(0, (state.timerEndAt - Date.now()) / 1000);
+    el.textContent = rem.toFixed(1) + "s";
+    el.classList.toggle("urgent", rem <= 3);
+  }
+  document.getElementById("btnTimerStart").addEventListener("click", () => {
+    state.timerEndAt = Date.now() + 10000;
+    schedulePush();
+    updateTimerDisplay();
+  });
+  document.getElementById("btnTimerReset").addEventListener("click", () => {
+    state.timerEndAt = 0;
+    schedulePush();
+    updateTimerDisplay();
+  });
+  localTimerInterval = setInterval(updateTimerDisplay, 100);
+
+  // ==========================================
+  // スプシ連携（TSVコピー / CSVダウンロード）
+  // ==========================================
+  function copyText(text, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+    } else {
+      fallbackCopy(text, msg);
+    }
+  }
+  function fallbackCopy(text, msg) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast(msg); } catch (e) { alert(text); }
+    document.body.removeChild(ta);
+  }
+
+  function buildSummaryRows() {
+    const r2 = computeR2();
+    const f = computeFinal(r2);
+    const rows = [["No", "プレイヤー名", "1R順位", "2R初期○", "2R合計○", "2R×数", "Finalコース", "Final獲得pt", "Final正解数", "Final誤答数", "最終順位"]];
+    state.players.forEach((p, idx) => {
+      const s2 = r2.stats[idx];
+      const sf = f.stats[idx];
+      rows.push([idx + 1, displayName(p), p.r1Rank, s2.initO, s2.o, s2.x, sf.course, sf.pts, sf.totalOk, sf.ng, sf.rank + "位"]);
+    });
+    return rows;
+  }
+
+  document.getElementById("btnCopySummary").addEventListener("click", () => {
+    const tsv = buildSummaryRows().map(r => r.join("\t")).join("\n");
+    copyText(tsv, "総合結果(TSV)をコピーしました");
+  });
+  document.getElementById("btnCopyR2").addEventListener("click", () => {
+    const rows = [["問題", "種別", "プレイヤー"]];
+    state.r2Logs.forEach((l, i) => {
+      rows.push(["Q" + (i + 1), l.type === "through" ? "スルー" : (l.type === "o" ? "○" : "×"), l.pid !== undefined ? displayName(state.players[l.pid]) : ""]);
+    });
+    copyText(rows.map(r => r.join("\t")).join("\n"), "2Rログ(TSV)をコピーしました");
+  });
+  document.getElementById("btnCopyFinal").addEventListener("click", () => {
+    const rows = [["問題", "モード", "点灯者", "点灯者結果", "ボード正解者"]];
+    state.finalLogs.forEach((l, i) => {
+      const bn = l.buzzerPid !== undefined ? displayName(state.players[l.buzzerPid]) : "";
+      const res = l.mode === "red" ? (l.buzzerCorrect ? "+4pt" : "誤答") : (l.mode === "blue" ? ((l.boardCorrectPids || []).includes(l.buzzerPid) ? "+2pt" : "誤答") : "-");
+      const brd = (l.boardCorrectPids || []).map(pid => displayName(state.players[pid])).join(", ");
+      rows.push(["Q" + (i + 1), l.mode, bn, res, brd]);
+    });
+    copyText(rows.map(r => r.join("\t")).join("\n"), "Finalログ(TSV)をコピーしました");
+  });
+  document.getElementById("btnDownloadCsv").addEventListener("click", () => {
+    const csv = "\uFEFF" + buildSummaryRows().map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "KQC2026_結果.csv";
+    a.click();
+  });
+
+  // 起動
+  pullFromServer(true);
+})();
+</script>
+</body>
+</html>
