@@ -60,6 +60,9 @@
     background: var(--panel); border: 1px solid var(--border);
     padding: 6px 14px; border-radius: 999px;
   }
+  .meta-pill.finished {
+    background: #78350f; border-color: var(--gold); color: #fef3c7;
+  }
   .live-dot {
     display: inline-block; width: 10px; height: 10px; border-radius: 50%;
     background: var(--green); box-shadow: 0 0 10px var(--green); margin-right: 6px;
@@ -251,6 +254,25 @@
     return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   }
 
+  function sortR2Stats(stats) {
+    return [...stats].sort((a, b) => {
+      const rankTier = s =>
+        (s.status === "win" || s.status === "auto_win" || s.status === "limit_win") ? 2 :
+        (s.status === "active" || s.status === "limit_lose") ? 1 : 0;
+      if (rankTier(b) !== rankTier(a)) return rankTier(b) - rankTier(a);
+      if (rankTier(a) === 2) {
+        const winSub = s => s.status === "win" ? 2 : (s.status === "auto_win" ? 1 : 0);
+        if (winSub(b) !== winSub(a)) return winSub(b) - winSub(a);
+        if (a.status === "win" && b.status === "win") {
+          if ((a.finishQ || 999) !== (b.finishQ || 999)) return (a.finishQ || 999) - (b.finishQ || 999);
+        }
+      }
+      if (b.o !== a.o) return b.o - a.o;
+      if (a.x !== b.x) return a.x - b.x;
+      return a.r1Rank - b.r1Rank;
+    });
+  }
+
   function computeR2(st) {
     const stats = st.players.map(p => ({
       id: p.id, name: displayName(p), r1Rank: p.r1Rank,
@@ -258,7 +280,37 @@
       status: "active", finishQ: null
     }));
     let qCount = 0;
+    let isFinished = false;
+    let finishAfterQ = null;
+
     for (const log of (st.r2Logs || [])) {
+      if (log.type === "finish") {
+        const preSorted = sortR2Stats(stats);
+        preSorted.forEach((s, rIdx) => { s.r2Rank = rIdx + 1; });
+
+        const curWins = stats.filter(s => s.status === "win").length;
+        const curActives = stats.filter(s => s.status === "active");
+        let reason = log.reason || null;
+        if (!reason) {
+          if (curWins >= 4) reason = "4win";
+          else if (curWins + curActives.length <= 4 && curActives.length > 0) reason = "auto_win";
+          else reason = "limit";
+        }
+        stats.forEach(s => {
+          if (s.status === "active") {
+            if (s.r2Rank <= 4) {
+              s.status = (reason === "auto_win") ? "auto_win" : "limit_win";
+            } else {
+              s.status = "limit_lose";
+            }
+            s.finishQ = qCount;
+          }
+        });
+        isFinished = true;
+        finishAfterQ = log.afterQ !== undefined ? log.afterQ : qCount;
+        continue;
+      }
+
       qCount++;
       if (log.type === "o" && log.pid !== undefined) {
         const s = stats[log.pid];
@@ -273,23 +325,13 @@
           if (s.x >= 3) { s.status = "lose"; s.finishQ = qCount; }
         }
       }
-      const winCount = stats.filter(s => s.status === "win" || s.status === "auto_win").length;
-      const activeList = stats.filter(s => s.status === "active");
-      if (winCount < 4 && (winCount + activeList.length) <= 4 && activeList.length > 0) {
-        activeList.forEach(s => { s.status = "auto_win"; s.finishQ = qCount; });
-      }
     }
-    const sorted = [...stats].sort((a, b) => {
-      const t = s => (s.status === "win" || s.status === "auto_win") ? 2 : (s.status === "active" ? 1 : 0);
-      if (t(b) !== t(a)) return t(b) - t(a);
-      if (t(a) === 2 && (a.finishQ || 999) !== (b.finishQ || 999)) return (a.finishQ || 999) - (b.finishQ || 999);
-      if (b.o !== a.o) return b.o - a.o;
-      if (a.x !== b.x) return a.x - b.x;
-      return a.r1Rank - b.r1Rank;
-    });
+
+    const sorted = sortR2Stats(stats);
     sorted.forEach((s, i) => { s.r2Rank = i + 1; s.course = i < 4 ? "Columbus" : "Picasso"; });
-    const winCount = stats.filter(s => s.status === "win" || s.status === "auto_win").length;
-    return { stats, sorted, qCount, winCount, isFinished: winCount >= 4 || qCount >= 50 };
+    const winCount = stats.filter(s => s.status === "win" || s.status === "auto_win" || s.status === "limit_win").length;
+    const finishLabel = isFinished ? `${finishAfterQ}問終了後` : null;
+    return { stats, sorted, qCount, winCount, isFinished, finishLabel };
   }
 
   function computeFinal(st, r2) {
@@ -345,16 +387,32 @@
     if (view === "r2") {
       badge.textContent = "2R : 7○3×クイズ";
       badge.className = "round-badge";
-      qEl.textContent = `問題 ${r2.qCount} / 50  ｜  勝抜 ${r2.winCount} / 4名`;
-      const list = state.tvSort === "rank" ? r2.sorted : r2.stats;
+      if (r2.isFinished) {
+        qEl.className = "meta-pill finished";
+        qEl.textContent = `🏁 ${r2.finishLabel}  ｜  Columbus 4名 / Picasso 5名`;
+      } else {
+        qEl.className = "meta-pill";
+        qEl.textContent = `問題 ${r2.qCount} / 50  ｜  勝抜 ${r2.winCount} / 4名`;
+      }
+
+      let list = [...r2.stats];
+      if (state.tvSort === "r1rank") {
+        list.sort((a, b) => a.r1Rank - b.r1Rank);
+      } else if (state.tvSort === "r2rank") {
+        list.sort((a, b) => a.r2Rank - b.r2Rank);
+      } else if (state.tvSort === "rank") {
+        list = [...r2.sorted];
+      }
       grid.innerHTML = list.map(s => {
-        const isWin = s.status === "win" || s.status === "auto_win";
-        const isLose = s.status === "lose";
-        const cls = isWin ? "columbus" : (isLose ? "picasso" : "");
+        const isCol = s.status === "win" || s.status === "auto_win" || s.status === "limit_win";
+        const isPic = s.status === "lose" || s.status === "limit_lose";
+        const cls = isCol ? "columbus" : (isPic ? "picasso" : "");
         let tag = `<span class="c-badge b-gray">2R ${s.r2Rank}位</span>`;
         if (s.status === "win") tag = `<span class="c-badge b-red">★ 勝ち抜け (Columbus)</span>`;
         else if (s.status === "auto_win") tag = `<span class="c-badge b-red">★ 自動勝抜 (Columbus)</span>`;
+        else if (s.status === "limit_win") tag = `<span class="c-badge b-red">★ 判定勝抜 (Columbus)</span>`;
         else if (s.status === "lose") tag = `<span class="c-badge b-blue">× 負け抜け (Picasso)</span>`;
+        else if (s.status === "limit_lose") tag = `<span class="c-badge b-blue">Picasso確定</span>`;
         else if (s.o === 6) tag = `<span class="c-badge b-gold">🔥 リーチ</span>`;
 
         let oDots = "";
@@ -377,8 +435,8 @@
               ${tag}
             </div>
             <div class="c-mid">
-              <div class="big-score" style="color:${isWin ? '#f87171' : '#fff'};">${s.o}<small>○</small></div>
-              <div class="big-score" style="color:${isLose ? '#60a5fa' : '#94a3b8'};">${s.x}<small>×</small></div>
+              <div class="big-score" style="color:${isCol ? '#f87171' : '#fff'};">${s.o}<small>○</small></div>
+              <div class="big-score" style="color:${isPic ? '#60a5fa' : '#94a3b8'};">${s.x}<small>×</small></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div class="dots-row">${oDots}</div>
@@ -390,9 +448,12 @@
     } else {
       badge.textContent = "FINAL : 100pt先取";
       badge.className = "round-badge final";
+      qEl.className = "meta-pill";
       qEl.textContent = `第 ${f.qCount + 1} 問目  ｜  トップ ${f.maxPts} / 100pt`;
       let list = [...f.stats];
-      if (state.tvSort === "r2rank") {
+      if (state.tvSort === "r1rank") {
+        list.sort((a, b) => a.r1Rank - b.r1Rank);
+      } else if (state.tvSort === "r2rank") {
         list.sort((a, b) => a.r2Rank - b.r2Rank);
       } else if (state.tvSort === "rank") {
         list = [...f.sorted];
