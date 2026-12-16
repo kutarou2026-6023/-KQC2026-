@@ -116,7 +116,7 @@
 
   /* Entry List */
   .entry-row {
-    display: grid; grid-template-columns: 32px 1fr 64px 56px 52px;
+    display: grid; grid-template-columns: 32px 1fr 68px 56px 52px;
     gap: 6px; align-items: center;
     padding: 6px 0; border-bottom: 1px solid #e2e8f0;
   }
@@ -350,11 +350,11 @@
         <textarea id="bulkTa" class="bulk-ta" placeholder="田中&#10;佐藤&#10;鈴木..."></textarea>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
           <button class="btn btn-primary" id="btnApplyBulkKeep">名前だけ反映</button>
-          <button class="btn btn-dark" id="btnApplyBulkRank">貼り付け順を1R順位(1〜9位)にする</button>
+          <button class="btn btn-dark" id="btnApplyBulkRank">貼り付け順を1R順位(1st〜9th)にする</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:32px 1fr 64px 56px 52px;gap:6px;font-size:11px;font-weight:800;color:var(--muted);padding-bottom:4px;border-bottom:2px solid var(--border);">
+      <div style="display:grid;grid-template-columns:32px 1fr 68px 56px 52px;gap:6px;font-size:11px;font-weight:800;color:var(--muted);padding-bottom:4px;border-bottom:2px solid var(--border);">
         <div style="text-align:center;">No</div>
         <div>プレイヤー名（Enterで次へ）</div>
         <div style="text-align:center;">1R順位</div>
@@ -413,8 +413,8 @@
       <span>Final カード並び順：</span>
       <div class="sort-btns">
         <button class="sort-btn active" data-fsort="seat">席順(1〜9)</button>
-        <button class="sort-btn" data-fsort="r1rank">1R順位順(1〜9位)</button>
-        <button class="sort-btn" data-fsort="r2rank">2R順位順(1〜9位)</button>
+        <button class="sort-btn" data-fsort="r1rank">1R順位順(1st〜9th)</button>
+        <button class="sort-btn" data-fsort="r2rank">2R順位順(1st〜9th)</button>
         <button class="sort-btn" data-fsort="franks">Final順位順</button>
       </div>
     </div>
@@ -425,18 +425,19 @@
       <button class="mode-btn" data-fmode="through">⬜ スルーボード<br><small>全員 +1pt</small></button>
     </div>
 
-    <div id="boardControl" class="card" style="display:none;">
-      <div class="timer-box">
-        <div>
-          <div style="font-size:11px;color:#94a3b8;font-weight:700;">ボード記入タイマー（TV連動）</div>
-          <div id="timerDisplay" class="timer-val">10.0s</div>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-primary" style="padding:7px 12px;font-size:12px;" id="btnTimerStart">▶ 10秒開始</button>
-          <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnTimerReset">リセット</button>
-        </div>
+    <!-- 全モード共通ボードタイマー（Columbus表示中でも操作可能） -->
+    <div class="timer-box">
+      <div>
+        <div style="font-size:11px;color:#94a3b8;font-weight:700;">ボード記入タイマー（TV同期・全モード共通）</div>
+        <div id="timerDisplay" class="timer-val">10.0s</div>
       </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-primary" style="padding:7px 12px;font-size:12px;" id="btnTimerStart">▶ 10秒開始</button>
+        <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnTimerReset">リセット</button>
+      </div>
+    </div>
 
+    <div id="boardControl" class="card" style="display:none;">
       <div id="bluePickerArea" style="margin-bottom:10px;display:none;">
         <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--blue);">
           STEP 1：青ボタンが点灯した Picasso プレイヤーを選択
@@ -493,14 +494,17 @@
 
   function ordinal(n) {
     const num = Number(n) || 1;
-    if (num === 1) return "1st";
-    if (num === 2) return "2nd";
-    if (num === 3) return "3rd";
+    const mod100 = num % 100;
+    if (mod100 >= 11 && mod100 <= 13) return num + "th";
+    const mod10 = num % 10;
+    if (mod10 === 1) return num + "st";
+    if (mod10 === 2) return num + "nd";
+    if (mod10 === 3) return num + "rd";
     return num + "th";
   }
 
   function formatR1Sub(r1Rank) {
-    return `(1R:${ordinal(r1Rank)} / ${r1Rank}位)`;
+    return `(1R:${ordinal(r1Rank)})`;
   }
 
   function createInitialState() {
@@ -509,7 +513,7 @@
       players.push({ id: i, name: "", r1Rank: i + 1 });
     }
     return {
-      version: 5,
+      version: 7,
       updatedAt: Date.now(),
       activeView: "r2",     // "r2" | "final"
       tvSort: "seat",       // "seat" | "r1rank" | "r2rank" | "rank"
@@ -517,7 +521,8 @@
       players: players,
       r2Logs: [],
       finalLogs: [],
-      timerEndAt: 0
+      timerEndAt: 0,
+      timerClockBase: "server"
     };
   }
 
@@ -528,6 +533,35 @@
   let selectedBoardPids = new Set();
   let syncTimer = null;
   let localTimerInterval = null;
+  let isPushing = false;
+  let pushQueued = false;
+
+  // サーバー時刻同期用オフセット（serverNow ≈ Date.now() + serverClockOffsetMs）
+  let serverClockOffsetMs = 0;
+  let bestClockRtt = Infinity;
+  let hasClockSync = false;
+
+  function updateClockOffset(serverNow, t0, t1) {
+    if (typeof serverNow !== "number" || !Number.isFinite(serverNow)) return;
+    const rtt = Math.max(0, t1 - t0);
+    const estServerAtT1 = serverNow + rtt / 2;
+    const sample = estServerAtT1 - t1;
+    if (!hasClockSync || rtt < bestClockRtt) {
+      serverClockOffsetMs = sample;
+      bestClockRtt = rtt;
+      hasClockSync = true;
+    } else if (rtt <= bestClockRtt + 150) {
+      serverClockOffsetMs = serverClockOffsetMs * 0.7 + sample * 0.3;
+    }
+  }
+
+  function getServerNow() {
+    return Date.now() + serverClockOffsetMs;
+  }
+
+  function getTimerNow() {
+    return (state.timerClockBase === "server" && hasClockSync) ? getServerNow() : Date.now();
+  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -724,7 +758,7 @@
             s.finishStep = qCount;
             loseOrderCounter++;
             outcome = "lose";
-            fixedRank = 10 - loseOrderCounter; // 最初の3×が9位（最下位）、次が8位…
+            fixedRank = 10 - loseOrderCounter; // 最初の3×が9th（最下位）、次が8th…
           }
         }
         logEntries.push({
@@ -875,22 +909,43 @@
     try { localStorage.setItem(LOCAL_KEY(), JSON.stringify(state)); } catch (e) {}
   }
 
+  function bumpUpdatedAt() {
+    state.updatedAt = Math.max(Date.now(), (state.updatedAt || 0) + 1);
+  }
+
   function schedulePush() {
-    state.updatedAt = Date.now();
+    bumpUpdatedAt();
     saveLocal();
     setSyncBadge("busy", "送信中...");
     clearTimeout(syncTimer);
     syncTimer = setTimeout(pushToServer, 120);
   }
 
+  // タイマー開始・リセット用：待機なしで即座に送信
+  function pushNow() {
+    bumpUpdatedAt();
+    saveLocal();
+    setSyncBadge("busy", "送信中...");
+    clearTimeout(syncTimer);
+    pushToServer();
+  }
+
   async function pushToServer() {
+    if (isPushing) {
+      pushQueued = true;
+      return;
+    }
+    isPushing = true;
     try {
+      const t0 = Date.now();
       const res = await fetch(`/api/state?room=${encodeURIComponent(ROOM_ID)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(state)
       });
+      const t1 = Date.now();
       const data = await res.json().catch(() => ({}));
+      if (data && data.serverNow) updateClockOffset(data.serverNow, t0, t1);
       if (res.ok && data.ok) {
         document.getElementById("envAlert").style.display = "none";
         setSyncBadge("ok", "同期OK (" + ROOM_ID + ")");
@@ -904,14 +959,23 @@
       }
     } catch (e) {
       setSyncBadge("err", "オフライン保存中");
+    } finally {
+      isPushing = false;
+      if (pushQueued) {
+        pushQueued = false;
+        pushToServer();
+      }
     }
   }
 
   async function pullFromServer(isInit) {
     setSyncBadge("busy", "読込中...");
     try {
+      const t0 = Date.now();
       const res = await fetch(`/api/state?room=${encodeURIComponent(ROOM_ID)}&t=${Date.now()}`);
+      const t1 = Date.now();
       const data = await res.json().catch(() => ({}));
+      if (data && data.serverNow) updateClockOffset(data.serverNow, t0, t1);
       if (res.ok && data.ok) {
         document.getElementById("envAlert").style.display = "none";
         if (data.state && data.state.players) {
@@ -989,7 +1053,7 @@
       for (let r = 1; r <= 9; r++) {
         const opt = document.createElement("option");
         opt.value = r;
-        opt.textContent = r + "位";
+        opt.textContent = ordinal(r);
         if (p.r1Rank === r) opt.selected = true;
         sel.appendChild(opt);
       }
@@ -1115,12 +1179,13 @@
       const isPic = isLoseStatus(s.status);
       card.className = "p-card" + (isCol ? " columbus" : isPic ? " picasso" : "");
 
-      let tagHtml = `<span class="p-tag tag-gray">2R ${s.r2Rank}位</span>`;
-      if (s.status === "win") tagHtml = `<span class="p-tag tag-red">★${s.r2Rank}位 勝抜</span>`;
-      else if (s.status === "auto_win") tagHtml = `<span class="p-tag tag-red">★${s.r2Rank}位 自動勝抜</span>`;
-      else if (s.status === "limit_win") tagHtml = `<span class="p-tag tag-red">★${s.r2Rank}位 判定勝抜</span>`;
-      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-blue">×${s.r2Rank}位 負抜</span>`;
-      else if (s.status === "limit_lose") tagHtml = `<span class="p-tag tag-blue">${s.r2Rank}位 Picasso</span>`;
+      const ord2 = ordinal(s.r2Rank);
+      let tagHtml = `<span class="p-tag tag-gray">2R ${ord2}</span>`;
+      if (s.status === "win") tagHtml = `<span class="p-tag tag-red">★${ord2} 勝抜</span>`;
+      else if (s.status === "auto_win") tagHtml = `<span class="p-tag tag-red">★${ord2} 自動勝抜</span>`;
+      else if (s.status === "limit_win") tagHtml = `<span class="p-tag tag-red">★${ord2} 判定勝抜</span>`;
+      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-blue">×${ord2} 負抜</span>`;
+      else if (s.status === "limit_lose") tagHtml = `<span class="p-tag tag-blue">${ord2} Picasso</span>`;
       else if (s.o === 6 && s.x === 2) tagHtml = `<span class="p-tag tag-gold">🔥Wリーチ</span>`;
       else if (s.o === 6) tagHtml = `<span class="p-tag tag-gold">🔥リーチ</span>`;
       else if (s.x === 2) tagHtml = `<span class="p-tag tag-blue">⚠2×</span>`;
@@ -1159,7 +1224,7 @@
             const isCol = isWinStatus(r.status);
             const cls = isCol ? "log-badge-red" : "log-badge-blue";
             const shortLbl = r.status === "auto_win" ? "自動勝抜" : (r.status === "limit_win" ? "判定勝抜" : "Picasso負抜");
-            return `<span class="log-badge ${cls}">${r.r2Rank}位 ${escapeHtml(r.name)} (${shortLbl} ${r.o}○${r.x}×)</span>`;
+            return `<span class="log-badge ${cls}">${ordinal(r.r2Rank)} ${escapeHtml(r.name)} (${shortLbl} ${r.o}○${r.x}×)</span>`;
           }).join("");
           return `
             <div class="log-item log-finish">
@@ -1179,10 +1244,10 @@
         let badgeHtml = "";
         if (e.outcome === "win") {
           rowCls = " log-win-row";
-          badgeHtml = `<span class="log-badge log-badge-red">★勝ち抜け (${e.fixedRank}位)</span>`;
+          badgeHtml = `<span class="log-badge log-badge-red">★勝ち抜け (${ordinal(e.fixedRank)})</span>`;
         } else if (e.outcome === "lose") {
           rowCls = " log-lose-row";
-          badgeHtml = `<span class="log-badge log-badge-blue">×負け抜け (${e.fixedRank}位)</span>`;
+          badgeHtml = `<span class="log-badge log-badge-blue">×負け抜け (${ordinal(e.fixedRank)})</span>`;
         }
         return `<div class="log-item${rowCls}"><strong>Q${e.qNum}</strong><span>${mark} ${escapeHtml(e.name)} (${e.o}○${e.x}×)${badgeHtml}</span></div>`;
       });
@@ -1304,13 +1369,13 @@
         <div class="p-head">
           <div class="p-name-wrap">
             <div class="p-name">${escapeHtml(s.name)}</div>
-            <div class="p-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))} · 2R:${s.r2Rank}位</div>
+            <div class="p-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))} · 2R:${ordinal(s.r2Rank)}</div>
           </div>
           ${badge}
         </div>
         <div class="p-score-row">
           <div class="p-big">${s.pts}<span style="font-size:12px;">pt</span></div>
-          <div class="p-sub">${s.rank}位 / 正解${s.totalOk} / 誤答${s.ng}</div>
+          <div class="p-sub">${ordinal(s.rank)} / 正解${s.totalOk} / 誤答${s.ng}</div>
         </div>
         ${actionHtml}
       `;
@@ -1357,6 +1422,7 @@
     updateTvSortLabel();
     renderR2();
     renderFinal();
+    updateTimerDisplay();
   }
 
   function escapeHtml(str) {
@@ -1548,6 +1614,7 @@
       state.timerEndAt = 0;
       renderFinal();
       schedulePush();
+      updateTimerDisplay();
       return;
     }
     const brdBtn = e.target.closest("button[data-f-board]");
@@ -1575,6 +1642,7 @@
     state.timerEndAt = 0;
     renderFinal();
     schedulePush();
+    updateTimerDisplay();
     showToast("ボード結果を反映しました");
   });
 
@@ -1591,29 +1659,36 @@
     showToast("Finalを1手戻しました");
   });
 
-  // 10秒タイマー
+  // 10秒タイマー（サーバー時刻同期＋即時送信）
   function updateTimerDisplay() {
     const el = document.getElementById("timerDisplay");
-    if (!state.timerEndAt || state.timerEndAt <= Date.now()) {
-      el.textContent = state.timerEndAt ? "0.0s (終了!)" : "10.0s";
-      el.classList.toggle("urgent", Boolean(state.timerEndAt));
+    if (!state.timerEndAt) {
+      el.textContent = "10.0s";
+      el.classList.remove("urgent");
       return;
     }
-    const rem = Math.max(0, (state.timerEndAt - Date.now()) / 1000);
+    const rem = Math.max(0, (state.timerEndAt - getTimerNow()) / 1000);
+    if (rem <= 0.05) {
+      el.textContent = "0.0s (終了!)";
+      el.classList.add("urgent");
+      return;
+    }
     el.textContent = rem.toFixed(1) + "s";
     el.classList.toggle("urgent", rem <= 3);
   }
   document.getElementById("btnTimerStart").addEventListener("click", () => {
-    state.timerEndAt = Date.now() + 10000;
-    schedulePush();
+    state.activeView = "final";
+    state.timerClockBase = hasClockSync ? "server" : "local";
+    state.timerEndAt = Math.round((hasClockSync ? getServerNow() : Date.now()) + 10000);
+    pushNow();
     updateTimerDisplay();
   });
   document.getElementById("btnTimerReset").addEventListener("click", () => {
     state.timerEndAt = 0;
-    schedulePush();
+    pushNow();
     updateTimerDisplay();
   });
-  localTimerInterval = setInterval(updateTimerDisplay, 100);
+  localTimerInterval = setInterval(updateTimerDisplay, 50);
 
   // スプシ連携
   function copyText(text, msg) {
@@ -1640,9 +1715,9 @@
       const s2 = r2.stats[idx];
       const sf = f.stats[idx];
       rows.push([
-        idx + 1, displayName(p), p.r1Rank + "位", s2.r2Rank + "位",
+        idx + 1, displayName(p), ordinal(p.r1Rank), ordinal(s2.r2Rank),
         s2.initO, s2.o, s2.x, statusOutcomeLabel(s2.status) || "進行中",
-        sf.course, sf.pts, sf.totalOk, sf.ng, sf.rank + "位"
+        sf.course, sf.pts, sf.totalOk, sf.ng, ordinal(sf.rank)
       ]);
     });
     return rows;
@@ -1667,7 +1742,7 @@
               r.o,
               r.x,
               winLose,
-              `${r.r2Rank}位`
+              ordinal(r.r2Rank)
             ]);
           });
         } else {
@@ -1677,7 +1752,7 @@
         rows.push(["Q" + e.qNum, "スルー", "", "", "", "", ""]);
       } else {
         const winLose = e.outcome === "win" ? "勝ち抜け" : (e.outcome === "lose" ? "負け抜け" : "");
-        const rankStr = e.fixedRank ? `${e.fixedRank}位` : "";
+        const rankStr = e.fixedRank ? ordinal(e.fixedRank) : "";
         rows.push([
           "Q" + e.qNum,
           e.type === "o" ? "○" : "×",

@@ -214,7 +214,7 @@
 
 <div class="tv-controls">
   <button class="ctrl-btn" id="btnModeCycle">表示: 自動連動</button>
-  <button class="ctrl-btn" id="btnSpeed">更新: 1.5秒</button>
+  <button class="ctrl-btn" id="btnSpeed">更新: 0.5秒</button>
   <button class="ctrl-btn" id="btnFullscreen">⛶ 全画面</button>
 </div>
 
@@ -225,21 +225,55 @@
   const params = new URLSearchParams(location.search);
   const ROOM_ID = (params.get("room") || "kqc2026").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "kqc2026";
 
+  // スマホで「終了！」と言った瞬間にPC側が遅れて見えないよう0.1秒先読み補正
+  const TV_SYNC_LEAD_MS = 100;
+
   let state = null;
   let lastUpdatedAt = 0;
   let forceView = "auto";
-  let pollMs = 1500;
+  let pollMs = 500;
   let pollTimer = null;
+  let isPolling = false;
+
+  // サーバー時刻同期用オフセット
+  let serverClockOffsetMs = 0;
+  let bestClockRtt = Infinity;
+  let hasClockSync = false;
+
+  function updateClockOffset(serverNow, t0, t1) {
+    if (typeof serverNow !== "number" || !Number.isFinite(serverNow)) return;
+    const rtt = Math.max(0, t1 - t0);
+    const estServerAtT1 = serverNow + rtt / 2;
+    const sample = estServerAtT1 - t1;
+    if (!hasClockSync || rtt < bestClockRtt) {
+      serverClockOffsetMs = sample;
+      bestClockRtt = rtt;
+      hasClockSync = true;
+    } else if (rtt <= bestClockRtt + 150) {
+      serverClockOffsetMs = serverClockOffsetMs * 0.7 + sample * 0.3;
+    }
+  }
+
+  function getServerNow() {
+    return Date.now() + serverClockOffsetMs;
+  }
+
+  function getTimerNow() {
+    return (state && state.timerClockBase === "server" && hasClockSync) ? getServerNow() : Date.now();
+  }
 
   function ordinal(n) {
     const num = Number(n) || 1;
-    if (num === 1) return "1st";
-    if (num === 2) return "2nd";
-    if (num === 3) return "3rd";
+    const mod100 = num % 100;
+    if (mod100 >= 11 && mod100 <= 13) return num + "th";
+    const mod10 = num % 10;
+    if (mod10 === 1) return num + "st";
+    if (mod10 === 2) return num + "nd";
+    if (mod10 === 3) return num + "rd";
     return num + "th";
   }
   function formatR1Sub(r1Rank) {
-    return `(1R:${ordinal(r1Rank)} / ${r1Rank}位)`;
+    return `(1R:${ordinal(r1Rank)})`;
   }
   function displayName(p) {
     return (p.name && p.name.trim()) ? p.name.trim() : ("プレイヤー" + (p.id + 1));
@@ -418,12 +452,13 @@
         const isCol = isWinStatus(s.status);
         const isPic = isLoseStatus(s.status);
         const cls = isCol ? "columbus" : (isPic ? "picasso" : "");
-        let tag = `<span class="c-badge b-gray">2R ${s.r2Rank}位</span>`;
-        if (s.status === "win") tag = `<span class="c-badge b-red">★ ${s.r2Rank}位 勝ち抜け (Columbus)</span>`;
-        else if (s.status === "auto_win") tag = `<span class="c-badge b-red">★ ${s.r2Rank}位 自動勝抜 (Columbus)</span>`;
-        else if (s.status === "limit_win") tag = `<span class="c-badge b-red">★ ${s.r2Rank}位 判定勝抜 (Columbus)</span>`;
-        else if (s.status === "lose") tag = `<span class="c-badge b-blue">× ${s.r2Rank}位 負け抜け (Picasso)</span>`;
-        else if (s.status === "limit_lose") tag = `<span class="c-badge b-blue">${s.r2Rank}位 Picasso確定</span>`;
+        const ord2 = ordinal(s.r2Rank);
+        let tag = `<span class="c-badge b-gray">2R ${ord2}</span>`;
+        if (s.status === "win") tag = `<span class="c-badge b-red">★ ${ord2} 勝ち抜け (Columbus)</span>`;
+        else if (s.status === "auto_win") tag = `<span class="c-badge b-red">★ ${ord2} 自動勝抜 (Columbus)</span>`;
+        else if (s.status === "limit_win") tag = `<span class="c-badge b-red">★ ${ord2} 判定勝抜 (Columbus)</span>`;
+        else if (s.status === "lose") tag = `<span class="c-badge b-blue">× ${ord2} 負け抜け (Picasso)</span>`;
+        else if (s.status === "limit_lose") tag = `<span class="c-badge b-blue">${ord2} Picasso確定</span>`;
         else if (s.o === 6) tag = `<span class="c-badge b-gold">🔥 リーチ</span>`;
 
         let oDots = "";
@@ -486,13 +521,13 @@
             <div class="c-top">
               <div class="c-name-wrap">
                 <div class="c-name">${escapeHtml(s.name)}</div>
-                <div class="c-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))} · 2R:${s.r2Rank}位</div>
+                <div class="c-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))} · 2R:${ordinal(s.r2Rank)}</div>
               </div>
               ${tag}
             </div>
             <div class="c-mid">
               <div class="big-score">${s.pts}<small>pt</small></div>
-              <div class="sub-score">${s.rank}位 / 正解${s.totalOk}</div>
+              <div class="sub-score">${ordinal(s.rank)} / 正解${s.totalOk}</div>
             </div>
             <div class="prog-track"><div class="prog-fill ${pCls}" style="width:${pct}%;"></div></div>
           </div>
@@ -509,20 +544,32 @@
       el.textContent = `👑 優勝：${f.winner.name}（${f.winner.pts} pt / 正解 ${f.winner.totalOk} 回）`;
       return;
     }
-    if (state && state.timerEndAt && state.timerEndAt > Date.now() - 2500) {
-      const rem = Math.max(0, (state.timerEndAt - Date.now()) / 1000);
-      el.className = "overlay-banner timer" + (rem <= 3 ? " urgent" : "");
-      el.textContent = rem > 0 ? `⏱ ボード記入タイム：残り ${rem.toFixed(1)} 秒` : `⏱ タイムアップ！ボードをオープンしてください！`;
-      return;
+    if (state && state.timerEndAt) {
+      const now = getTimerNow();
+      const effectiveEndAt = state.timerEndAt - TV_SYNC_LEAD_MS;
+      if (effectiveEndAt > now - 4000) {
+        const rem = Math.max(0, (effectiveEndAt - now) / 1000);
+        const isUp = rem <= 0.05;
+        el.className = "overlay-banner timer" + ((isUp || rem <= 3) ? " urgent" : "");
+        el.textContent = isUp
+          ? `⏱ タイムアップ！ボードをオープンしてください！`
+          : `⏱ ボード記入タイム：残り ${rem.toFixed(1)} 秒`;
+        return;
+      }
     }
     el.className = "overlay-banner";
     el.textContent = "";
   }
 
   async function poll() {
+    if (isPolling) return;
+    isPolling = true;
     try {
+      const t0 = Date.now();
       const res = await fetch(`/api/state?room=${encodeURIComponent(ROOM_ID)}&t=${Date.now()}`);
+      const t1 = Date.now();
       const data = await res.json().catch(() => ({}));
+      if (data && data.serverNow) updateClockOffset(data.serverNow, t0, t1);
       if (res.ok && data.ok) {
         document.getElementById("liveDot").className = "live-dot";
         document.getElementById("liveText").textContent = "LIVE (" + ROOM_ID + ")";
@@ -538,6 +585,8 @@
     } catch (e) {
       document.getElementById("liveDot").className = "live-dot err";
       document.getElementById("liveText").textContent = "再接続中...";
+    } finally {
+      isPolling = false;
     }
   }
 
@@ -549,13 +598,14 @@
 
   setInterval(() => {
     if (!state) return;
-    if (state.timerEndAt && state.timerEndAt > Date.now() - 3000) {
+    const el = document.getElementById("overlayBanner");
+    if (state.timerEndAt || el.classList.contains("timer")) {
       const view = forceView === "auto" ? (state.activeView || "r2") : forceView;
       const r2 = computeR2(state);
       const f = computeFinal(state, r2);
       updateOverlay(r2, f, view);
     }
-  }, 100);
+  }, 50);
 
   document.getElementById("btnModeCycle").addEventListener("click", (e) => {
     forceView = forceView === "auto" ? "r2" : (forceView === "r2" ? "final" : "auto");
@@ -563,7 +613,7 @@
     render();
   });
   document.getElementById("btnSpeed").addEventListener("click", (e) => {
-    pollMs = pollMs === 1500 ? 3000 : 1500;
+    pollMs = pollMs === 500 ? 1000 : (pollMs === 1000 ? 2000 : 500);
     e.target.textContent = "更新: " + (pollMs / 1000).toFixed(1) + "秒";
     restartPolling();
   });
