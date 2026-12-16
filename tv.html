@@ -98,7 +98,7 @@
     background: var(--panel);
     border: 2.5px solid var(--border);
     border-radius: 16px;
-    padding: 1.6vh 1.6vw;
+    padding: 1.4vh 1.6vw;
     display: flex; flex-direction: column; justify-content: space-between;
     position: relative;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
@@ -121,14 +121,20 @@
   }
 
   .c-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
   }
+  .c-name-wrap { min-width: 0; flex: 1; }
   .c-name {
-    font-size: clamp(18px, 2.2vw, 36px); font-weight: 900;
+    font-size: clamp(18px, 2.1vw, 34px); font-weight: 900;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    line-height: 1.15;
+  }
+  .c-r1-sub {
+    font-size: clamp(10px, 0.95vw, 15px); font-weight: 700; color: var(--muted);
+    margin-top: 2px; letter-spacing: 0.02em;
   }
   .c-badge {
-    font-size: clamp(11px, 1.1vw, 18px); font-weight: 900;
+    font-size: clamp(11px, 1.05vw, 17px); font-weight: 900;
     padding: 4px 10px; border-radius: 6px; white-space: nowrap;
   }
   .b-red { background: var(--red); color: #fff; }
@@ -140,15 +146,14 @@
     display: flex; align-items: baseline; justify-content: space-between;
   }
   .big-score {
-    font-size: clamp(32px, 4.8vw, 76px); font-weight: 900; line-height: 1;
+    font-size: clamp(32px, 4.6vw, 72px); font-weight: 900; line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .big-score small { font-size: 0.42em; font-weight: 800; margin-left: 4px; color: var(--muted); }
   .sub-score {
-    font-size: clamp(14px, 1.5vw, 24px); font-weight: 800; color: var(--muted);
+    font-size: clamp(13px, 1.4vw, 22px); font-weight: 800; color: var(--muted);
   }
 
-  /* Progress bar for Final 100pt */
   .prog-track {
     width: 100%; height: 1.2vh; min-height: 8px;
     background: #1e293b; border-radius: 999px; overflow: hidden;
@@ -160,20 +165,18 @@
   .prog-blue { background: linear-gradient(90deg, #2563eb, #60a5fa); }
   .prog-gold { background: linear-gradient(90deg, #d97706, #fde047); }
 
-  /* Dots for 2R */
   .dots-row { display: flex; gap: 6px; align-items: center; }
   .dot-o {
-    width: clamp(14px, 1.6vw, 26px); height: clamp(14px, 1.6vw, 26px);
+    width: clamp(14px, 1.5vw, 24px); height: clamp(14px, 1.5vw, 24px);
     border-radius: 50%; border: 2px solid #475569;
   }
   .dot-o.filled { background: var(--red); border-color: #fca5a5; box-shadow: 0 0 8px var(--red); }
   .dot-o.init { background: var(--gold); border-color: #fde68a; }
   .dot-x {
-    font-size: clamp(16px, 1.8vw, 28px); font-weight: 900; color: #334155;
+    font-size: clamp(16px, 1.7vw, 26px); font-weight: 900; color: #334155;
   }
   .dot-x.filled { color: var(--blue); text-shadow: 0 0 8px var(--blue); }
 
-  /* Floating Controls (Hoverで表示、普段は薄い) */
   .tv-controls {
     position: fixed; bottom: 14px; right: 16px;
     display: flex; gap: 8px; opacity: 0.25; transition: opacity 0.2s;
@@ -221,10 +224,20 @@
 
   let state = null;
   let lastUpdatedAt = 0;
-  let forceView = "auto"; // "auto" | "r2" | "final"
+  let forceView = "auto";
   let pollMs = 1500;
   let pollTimer = null;
 
+  function ordinal(n) {
+    const num = Number(n) || 1;
+    if (num === 1) return "1st";
+    if (num === 2) return "2nd";
+    if (num === 3) return "3rd";
+    return num + "th";
+  }
+  function formatR1Sub(r1Rank) {
+    return `(1R:${ordinal(r1Rank)} / ${r1Rank}位)`;
+  }
   function displayName(p) {
     return (p.name && p.name.trim()) ? p.name.trim() : ("プレイヤー" + (p.id + 1));
   }
@@ -282,6 +295,7 @@
   function computeFinal(st, r2) {
     const stats = st.players.map(p => ({
       id: p.id, name: displayName(p), r1Rank: p.r1Rank,
+      r2Rank: r2.stats[p.id].r2Rank,
       course: r2.stats[p.id].course, pts: 0, totalOk: 0, ng: 0, rest: 0
     }));
     for (const log of (st.finalLogs || [])) {
@@ -337,7 +351,7 @@
         const isWin = s.status === "win" || s.status === "auto_win";
         const isLose = s.status === "lose";
         const cls = isWin ? "columbus" : (isLose ? "picasso" : "");
-        let tag = `<span class="c-badge b-gray">1R ${s.r1Rank}位</span>`;
+        let tag = `<span class="c-badge b-gray">2R ${s.r2Rank}位</span>`;
         if (s.status === "win") tag = `<span class="c-badge b-red">★ 勝ち抜け (Columbus)</span>`;
         else if (s.status === "auto_win") tag = `<span class="c-badge b-red">★ 自動勝抜 (Columbus)</span>`;
         else if (s.status === "lose") tag = `<span class="c-badge b-blue">× 負け抜け (Picasso)</span>`;
@@ -356,7 +370,10 @@
         return `
           <div class="tv-card ${cls}">
             <div class="c-top">
-              <div class="c-name">${escapeHtml(s.name)}</div>
+              <div class="c-name-wrap">
+                <div class="c-name">${escapeHtml(s.name)}</div>
+                <div class="c-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))}</div>
+              </div>
               ${tag}
             </div>
             <div class="c-mid">
@@ -374,7 +391,12 @@
       badge.textContent = "FINAL : 100pt先取";
       badge.className = "round-badge final";
       qEl.textContent = `第 ${f.qCount + 1} 問目  ｜  トップ ${f.maxPts} / 100pt`;
-      const list = state.tvSort === "rank" ? f.sorted : f.stats;
+      let list = [...f.stats];
+      if (state.tvSort === "r2rank") {
+        list.sort((a, b) => a.r2Rank - b.r2Rank);
+      } else if (state.tvSort === "rank") {
+        list = [...f.sorted];
+      }
       grid.innerHTML = list.map(s => {
         const isCol = s.course === "Columbus";
         const isRest = s.rest > 0;
@@ -390,7 +412,10 @@
         return `
           <div class="tv-card ${cls}">
             <div class="c-top">
-              <div class="c-name">${escapeHtml(s.name)}</div>
+              <div class="c-name-wrap">
+                <div class="c-name">${escapeHtml(s.name)}</div>
+                <div class="c-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))} · 2R:${s.r2Rank}位</div>
+              </div>
               ${tag}
             </div>
             <div class="c-mid">
@@ -450,7 +475,6 @@
     pollTimer = setInterval(poll, pollMs);
   }
 
-  // タイマー表示を滑らかに更新
   setInterval(() => {
     if (!state) return;
     if (state.timerEndAt && state.timerEndAt > Date.now() - 3000) {
@@ -461,7 +485,6 @@
     }
   }, 100);
 
-  // Controls
   document.getElementById("btnModeCycle").addEventListener("click", (e) => {
     forceView = forceView === "auto" ? "r2" : (forceView === "r2" ? "final" : "auto");
     e.target.textContent = "表示: " + (forceView === "auto" ? "自動連動" : forceView === "r2" ? "2R固定" : "Final固定");
