@@ -263,14 +263,35 @@
   .timer-val.urgent { color: #f87171; }
 
   /* Log list */
-  .log-list { max-height: 200px; overflow-y: auto; font-size: 12px; }
+  .log-list { max-height: 260px; overflow-y: auto; font-size: 12px; }
   .log-item {
-    display: flex; justify-content: space-between; gap: 8px; padding: 5px 4px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 6px;
     border-bottom: 1px solid #e2e8f0;
   }
-  .log-item.log-finish {
-    background: var(--gold-bg); color: #92400e; font-weight: 800; border-radius: 4px; padding: 6px;
+  .log-item.log-win-row {
+    background: var(--red-bg);
   }
+  .log-item.log-lose-row {
+    background: var(--blue-bg);
+  }
+  .log-item.log-finish {
+    background: var(--gold-bg); color: #92400e; font-weight: 800; border-radius: 6px;
+    padding: 7px 8px; flex-direction: column; align-items: stretch; gap: 4px; margin: 4px 0;
+    border: 1px solid #fcd34d;
+  }
+  .log-finish-head {
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .log-finish-details {
+    display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px;
+  }
+  .log-badge {
+    display: inline-block; font-size: 10px; font-weight: 800;
+    padding: 2px 6px; border-radius: 4px; margin-left: 4px; white-space: nowrap;
+  }
+  .log-badge-red { background: var(--red); color: #fff; }
+  .log-badge-blue { background: var(--blue); color: #fff; }
+
   .toast {
     position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
     background: rgba(15,23,42,0.92); color: #fff; padding: 10px 16px;
@@ -374,7 +395,7 @@
     <div id="r2Grid" class="grid-9"></div>
 
     <div class="card" style="margin-top:12px;">
-      <div class="card-title">2R 進行ログ（新しい順）</div>
+      <div class="card-title">2R 進行ログ（新しい順・勝ち抜け/負け抜け記録付き）</div>
       <div id="r2Log" class="log-list"></div>
     </div>
   </section>
@@ -488,7 +509,7 @@
       players.push({ id: i, name: "", r1Rank: i + 1 });
     }
     return {
-      version: 4,
+      version: 5,
       updatedAt: Date.now(),
       activeView: "r2",     // "r2" | "final"
       tvSort: "seat",       // "seat" | "r1rank" | "r2rank" | "rank"
@@ -528,19 +549,42 @@
     return 0;
   }
 
+  function isWinStatus(st) {
+    return st === "win" || st === "auto_win" || st === "limit_win";
+  }
+  function isLoseStatus(st) {
+    return st === "lose" || st === "limit_lose";
+  }
+
+  // 2R順位ソート（厳密ルール）：
+  // 【勝ち抜け側（tier 2）】
+  //   ① 勝ち抜けが速い方が上位 (finishStep 昇順)
+  //   ② 同時の場合、○の数が多い方が上位 (o 降順)
+  //   ③ ○同数の場合、×の数が少ない方が上位 (x 昇順)
+  //   ④ ×同数の場合、1R順位が高い方が上位 (r1Rank 昇順)
+  // 【進行中（tier 1）】
+  //   ○降順 → ×昇順 → 1R順位昇順
+  // 【負け抜け側（tier 0）】
+  //   ① 早く負け抜けした人が最下位から順に埋まる (finishStep 降順＝遅い負け抜けが上位)
+  //   ② 同時負け抜けの場合、○の数が少ない方が下位 (o 降順)
+  //   ③ ○同数の場合、×の数が多い方が下位 (x 昇順)
+  //   ④ ×同数の場合、1R順位が下の方が下位 (r1Rank 昇順)
   function sortR2Stats(stats) {
     return [...stats].sort((a, b) => {
-      const rankTier = s =>
-        (s.status === "win" || s.status === "auto_win" || s.status === "limit_win") ? 2 :
-        (s.status === "active" || s.status === "limit_lose") ? 1 : 0;
-      if (rankTier(b) !== rankTier(a)) return rankTier(b) - rankTier(a);
-      if (rankTier(a) === 2) {
-        const winSub = s => s.status === "win" ? 2 : (s.status === "auto_win" ? 1 : 0);
-        if (winSub(b) !== winSub(a)) return winSub(b) - winSub(a);
-        if (a.status === "win" && b.status === "win") {
-          if ((a.finishQ || 999) !== (b.finishQ || 999)) return (a.finishQ || 999) - (b.finishQ || 999);
-        }
+      const tier = s => isWinStatus(s.status) ? 2 : (s.status === "active" ? 1 : 0);
+      if (tier(b) !== tier(a)) return tier(b) - tier(a);
+
+      const t = tier(a);
+      if (t === 2) {
+        const fa = a.finishStep !== null ? a.finishStep : 9999;
+        const fb = b.finishStep !== null ? b.finishStep : 9999;
+        if (fa !== fb) return fa - fb;
+      } else if (t === 0) {
+        const fa = a.finishStep !== null ? a.finishStep : -1;
+        const fb = b.finishStep !== null ? b.finishStep : -1;
+        if (fa !== fb) return fb - fa;
       }
+
       if (b.o !== a.o) return b.o - a.o;
       if (a.x !== b.x) return a.x - b.x;
       return a.r1Rank - b.r1Rank;
@@ -553,6 +597,15 @@
     return "限定問題数終了（Columbus/Picasso色分け）";
   }
 
+  function statusOutcomeLabel(status) {
+    if (status === "win") return "勝ち抜け";
+    if (status === "auto_win") return "自動勝抜 (Columbus)";
+    if (status === "limit_win") return "判定勝抜 (Columbus)";
+    if (status === "lose") return "負け抜け";
+    if (status === "limit_lose") return "Picasso確定 (負け抜け)";
+    return "";
+  }
+
   function computeR2() {
     const stats = state.players.map(p => ({
       id: p.id,
@@ -563,22 +616,26 @@
       o: getInitO(p.r1Rank),
       x: 0,
       status: "active", // "active" | "win" | "auto_win" | "limit_win" | "lose" | "limit_lose"
-      finishQ: null
+      finishQ: null,
+      finishStep: null
     }));
 
     let qCount = 0;
     let isFinished = false;
     let finishReason = null;
     let finishAfterQ = null;
+    let winOrderCounter = 0;
+    let loseOrderCounter = 0;
+    const logEntries = [];
 
     for (let idx = 0; idx < state.r2Logs.length; idx++) {
       const log = state.r2Logs[idx];
       if (log.type === "finish") {
-        // 終了確定処理（n問目とは別ステップとして色分け・ステータス確定）
+        // n問終了後 / 50問終了後の確定処理（問題自体とは別ステップ: finishStep = qCount + 0.5）
         const preSorted = sortR2Stats(stats);
         preSorted.forEach((s, rIdx) => { s.r2Rank = rIdx + 1; });
 
-        const curWins = stats.filter(s => s.status === "win").length;
+        const curWins = stats.filter(s => isWinStatus(s.status)).length;
         const curActives = stats.filter(s => s.status === "active");
         let reason = log.reason || null;
         if (!reason) {
@@ -587,6 +644,8 @@
           else reason = "limit";
         }
 
+        const resolvedList = [];
+        const stepVal = qCount + 0.5;
         stats.forEach(s => {
           if (s.status === "active") {
             if (s.r2Rank <= 4) {
@@ -595,34 +654,102 @@
               s.status = "limit_lose";
             }
             s.finishQ = qCount;
+            s.finishStep = stepVal;
+            resolvedList.push(s);
           }
         });
+
+        // 確定後の順位を反映
+        const postSorted = sortR2Stats(stats);
+        postSorted.forEach((s, rIdx) => { s.r2Rank = rIdx + 1; });
+        resolvedList.sort((a, b) => a.r2Rank - b.r2Rank);
+
         isFinished = true;
         finishReason = reason;
         finishAfterQ = log.afterQ !== undefined ? log.afterQ : qCount;
+
+        logEntries.push({
+          kind: "finish",
+          afterQ: finishAfterQ,
+          reason: finishReason,
+          resolved: resolvedList.map(s => ({
+            pid: s.id,
+            name: s.name,
+            status: s.status,
+            o: s.o,
+            x: s.x,
+            r2Rank: s.r2Rank
+          }))
+        });
         continue;
       }
 
       qCount++;
       if (log.type === "o" && log.pid !== undefined) {
         const s = stats[log.pid];
+        let outcome = null;
+        let fixedRank = null;
         if (s && s.status === "active") {
           s.gotO++;
           s.o++;
           if (s.o >= 7) {
             s.status = "win";
             s.finishQ = qCount;
+            s.finishStep = qCount;
+            winOrderCounter++;
+            outcome = "win";
+            fixedRank = winOrderCounter;
           }
         }
+        logEntries.push({
+          kind: "q",
+          qNum: qCount,
+          type: "o",
+          pid: log.pid,
+          name: s ? s.name : "",
+          o: s ? s.o : 0,
+          x: s ? s.x : 0,
+          outcome: outcome,
+          fixedRank: fixedRank
+        });
       } else if (log.type === "x" && log.pid !== undefined) {
         const s = stats[log.pid];
+        let outcome = null;
+        let fixedRank = null;
         if (s && s.status === "active") {
           s.x++;
           if (s.x >= 3) {
             s.status = "lose";
             s.finishQ = qCount;
+            s.finishStep = qCount;
+            loseOrderCounter++;
+            outcome = "lose";
+            fixedRank = 10 - loseOrderCounter; // 最初の3×が9位（最下位）、次が8位…
           }
         }
+        logEntries.push({
+          kind: "q",
+          qNum: qCount,
+          type: "x",
+          pid: log.pid,
+          name: s ? s.name : "",
+          o: s ? s.o : 0,
+          x: s ? s.x : 0,
+          outcome: outcome,
+          fixedRank: fixedRank
+        });
+      } else {
+        logEntries.push({
+          kind: "q",
+          qNum: qCount,
+          type: "through",
+          pid: null,
+          name: "",
+          o: null,
+          x: null,
+          outcome: null,
+          fixedRank: null
+        });
       }
     }
 
@@ -632,7 +759,7 @@
       s.course = idx < 4 ? "Columbus" : "Picasso";
     });
 
-    const winCount = stats.filter(s => s.status === "win" || s.status === "auto_win" || s.status === "limit_win").length;
+    const winCount = stats.filter(s => isWinStatus(s.status)).length;
     const loseCount = stats.filter(s => s.status === "lose").length;
     const activeCount = stats.filter(s => s.status === "active").length;
 
@@ -648,7 +775,7 @@
     return {
       stats, sorted, qCount, winCount, loseCount, activeCount,
       isFinished, finishReason, finishAfterQ, finishLabel,
-      canFinalize, pendingReason
+      canFinalize, pendingReason, logEntries
     };
   }
 
@@ -969,12 +1096,7 @@
       const finBtn = document.getElementById("btnR2Finalize");
       if (finBtn) {
         finBtn.addEventListener("click", () => {
-          state.r2Logs.push({
-            type: "finish",
-            reason: r2.pendingReason,
-            afterQ: r2.qCount
-          });
-          state.activeView = "r2";
+          pushR2FinishStep(r2.pendingReason, r2.qCount);
           renderR2();
           renderFinal();
           schedulePush();
@@ -989,16 +1111,16 @@
     grid.innerHTML = "";
     r2.stats.forEach(s => {
       const card = document.createElement("div");
-      const isCol = s.status === "win" || s.status === "auto_win" || s.status === "limit_win";
-      const isPic = s.status === "lose" || s.status === "limit_lose";
+      const isCol = isWinStatus(s.status);
+      const isPic = isLoseStatus(s.status);
       card.className = "p-card" + (isCol ? " columbus" : isPic ? " picasso" : "");
 
       let tagHtml = `<span class="p-tag tag-gray">2R ${s.r2Rank}位</span>`;
-      if (s.status === "win") tagHtml = `<span class="p-tag tag-red">★勝ち抜け</span>`;
-      else if (s.status === "auto_win") tagHtml = `<span class="p-tag tag-red">★自動勝抜</span>`;
-      else if (s.status === "limit_win") tagHtml = `<span class="p-tag tag-red">★判定勝抜</span>`;
-      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-blue">×負け抜け</span>`;
-      else if (s.status === "limit_lose") tagHtml = `<span class="p-tag tag-blue">Picasso確定</span>`;
+      if (s.status === "win") tagHtml = `<span class="p-tag tag-red">★${s.r2Rank}位 勝抜</span>`;
+      else if (s.status === "auto_win") tagHtml = `<span class="p-tag tag-red">★${s.r2Rank}位 自動勝抜</span>`;
+      else if (s.status === "limit_win") tagHtml = `<span class="p-tag tag-red">★${s.r2Rank}位 判定勝抜</span>`;
+      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-blue">×${s.r2Rank}位 負抜</span>`;
+      else if (s.status === "limit_lose") tagHtml = `<span class="p-tag tag-blue">${s.r2Rank}位 Picasso</span>`;
       else if (s.o === 6 && s.x === 2) tagHtml = `<span class="p-tag tag-gold">🔥Wリーチ</span>`;
       else if (s.o === 6) tagHtml = `<span class="p-tag tag-gold">🔥リーチ</span>`;
       else if (s.x === 2) tagHtml = `<span class="p-tag tag-blue">⚠2×</span>`;
@@ -1028,18 +1150,41 @@
     });
 
     const logEl = document.getElementById("r2Log");
-    if (state.r2Logs.length === 0) {
+    if (r2.logEntries.length === 0) {
       logEl.innerHTML = `<div style="color:var(--muted);padding:8px;">まだ記録がありません</div>`;
     } else {
-      let qNum = 0;
-      const items = state.r2Logs.map(l => {
-        if (l.type === "finish") {
-          const afterQ = l.afterQ !== undefined ? l.afterQ : qNum;
-          return `<div class="log-item log-finish"><strong>${afterQ}問終了後</strong><span>🏁 ${escapeHtml(finishReasonText(l.reason))}</span></div>`;
+      const items = r2.logEntries.map(e => {
+        if (e.kind === "finish") {
+          const detailTags = e.resolved.map(r => {
+            const isCol = isWinStatus(r.status);
+            const cls = isCol ? "log-badge-red" : "log-badge-blue";
+            const shortLbl = r.status === "auto_win" ? "自動勝抜" : (r.status === "limit_win" ? "判定勝抜" : "Picasso負抜");
+            return `<span class="log-badge ${cls}">${r.r2Rank}位 ${escapeHtml(r.name)} (${shortLbl} ${r.o}○${r.x}×)</span>`;
+          }).join("");
+          return `
+            <div class="log-item log-finish">
+              <div class="log-finish-head">
+                <strong>${e.afterQ}問終了後</strong>
+                <span>🏁 ${escapeHtml(finishReasonText(e.reason))}</span>
+              </div>
+              ${detailTags ? `<div class="log-finish-details">${detailTags}</div>` : ""}
+            </div>
+          `;
         }
-        qNum++;
-        const txt = l.type === "through" ? "スルー" : (l.type === "o" ? "○ " : "× ") + displayName(state.players[l.pid]);
-        return `<div class="log-item"><strong>Q${qNum}</strong><span>${escapeHtml(txt)}</span></div>`;
+        if (e.type === "through") {
+          return `<div class="log-item"><strong>Q${e.qNum}</strong><span>スルー</span></div>`;
+        }
+        const mark = e.type === "o" ? "○" : "×";
+        let rowCls = "";
+        let badgeHtml = "";
+        if (e.outcome === "win") {
+          rowCls = " log-win-row";
+          badgeHtml = `<span class="log-badge log-badge-red">★勝ち抜け (${e.fixedRank}位)</span>`;
+        } else if (e.outcome === "lose") {
+          rowCls = " log-lose-row";
+          badgeHtml = `<span class="log-badge log-badge-blue">×負け抜け (${e.fixedRank}位)</span>`;
+        }
+        return `<div class="log-item${rowCls}"><strong>Q${e.qNum}</strong><span>${mark} ${escapeHtml(e.name)} (${e.o}○${e.x}×)${badgeHtml}</span></div>`;
       });
       logEl.innerHTML = items.reverse().join("");
     }
@@ -1326,18 +1471,32 @@
     showToast("全データを初期化しました");
   });
 
-  // 2R操作（終了条件を満たしたら別ステップとして「n問終了後」を自動追加）
+  // 2R終了ステップをログに記録
+  function pushR2FinishStep(reason, afterQ) {
+    const finObj = { type: "finish", reason, afterQ };
+    state.r2Logs.push(finObj);
+    const computed = computeR2();
+    const lastEntry = computed.logEntries[computed.logEntries.length - 1];
+    if (lastEntry && lastEntry.kind === "finish") {
+      finObj.resolved = lastEntry.resolved;
+    }
+  }
+
+  // 2R操作（勝ち抜け/負け抜けもログに記録し、終了条件を満たしたら別ステップとして「n問終了後」を自動追加）
   function appendR2Log(entry) {
     const before = computeR2();
     if (before.isFinished || before.canFinalize) return;
+
     state.r2Logs.push(entry);
     const after = computeR2();
+    const lastEntry = after.logEntries[after.logEntries.length - 1];
+    if (lastEntry && lastEntry.kind === "q" && lastEntry.outcome) {
+      entry.outcome = lastEntry.outcome;
+      entry.fixedRank = lastEntry.fixedRank;
+    }
+
     if (after.canFinalize && !after.isFinished) {
-      state.r2Logs.push({
-        type: "finish",
-        reason: after.pendingReason,
-        afterQ: after.qCount
-      });
+      pushR2FinishStep(after.pendingReason, after.qCount);
     }
     state.activeView = "r2";
     renderR2();
@@ -1476,11 +1635,15 @@
   function buildSummaryRows() {
     const r2 = computeR2();
     const f = computeFinal(r2);
-    const rows = [["No", "プレイヤー名", "1R順位", "2R順位", "2R初期○", "2R合計○", "2R×数", "Finalコース", "Final獲得pt", "Final正解数", "Final誤答数", "最終順位"]];
+    const rows = [["No", "プレイヤー名", "1R順位", "2R順位", "2R初期○", "2R合計○", "2R×数", "2R結果", "Finalコース", "Final獲得pt", "Final正解数", "Final誤答数", "最終順位"]];
     state.players.forEach((p, idx) => {
       const s2 = r2.stats[idx];
       const sf = f.stats[idx];
-      rows.push([idx + 1, displayName(p), p.r1Rank + "位", s2.r2Rank + "位", s2.initO, s2.o, s2.x, sf.course, sf.pts, sf.totalOk, sf.ng, sf.rank + "位"]);
+      rows.push([
+        idx + 1, displayName(p), p.r1Rank + "位", s2.r2Rank + "位",
+        s2.initO, s2.o, s2.x, statusOutcomeLabel(s2.status) || "進行中",
+        sf.course, sf.pts, sf.totalOk, sf.ng, sf.rank + "位"
+      ]);
     });
     return rows;
   }
@@ -1490,18 +1653,43 @@
     copyText(tsv, "総合結果(TSV)をコピーしました");
   });
   document.getElementById("btnCopyR2").addEventListener("click", () => {
-    const rows = [["問題", "種別", "プレイヤー"]];
-    let qNum = 0;
-    state.r2Logs.forEach(l => {
-      if (l.type === "finish") {
-        const afterQ = l.afterQ !== undefined ? l.afterQ : qNum;
-        rows.push([`${afterQ}問終了後`, "2R終了確定", finishReasonText(l.reason)]);
+    const r2 = computeR2();
+    const rows = [["問題", "種別", "プレイヤー", "○", "×", "勝ち抜け/負け抜け", "確定順位"]];
+    r2.logEntries.forEach(e => {
+      if (e.kind === "finish") {
+        if (e.resolved && e.resolved.length > 0) {
+          e.resolved.forEach(r => {
+            const winLose = isWinStatus(r.status) ? "勝ち抜け" : "負け抜け";
+            rows.push([
+              `${e.afterQ}問終了後`,
+              statusOutcomeLabel(r.status),
+              r.name,
+              r.o,
+              r.x,
+              winLose,
+              `${r.r2Rank}位`
+            ]);
+          });
+        } else {
+          rows.push([`${e.afterQ}問終了後`, "2R終了確定", finishReasonText(e.reason), "", "", "", ""]);
+        }
+      } else if (e.type === "through") {
+        rows.push(["Q" + e.qNum, "スルー", "", "", "", "", ""]);
       } else {
-        qNum++;
-        rows.push(["Q" + qNum, l.type === "through" ? "スルー" : (l.type === "o" ? "○" : "×"), l.pid !== undefined ? displayName(state.players[l.pid]) : ""]);
+        const winLose = e.outcome === "win" ? "勝ち抜け" : (e.outcome === "lose" ? "負け抜け" : "");
+        const rankStr = e.fixedRank ? `${e.fixedRank}位` : "";
+        rows.push([
+          "Q" + e.qNum,
+          e.type === "o" ? "○" : "×",
+          e.name,
+          e.o,
+          e.x,
+          winLose,
+          rankStr
+        ]);
       }
     });
-    copyText(rows.map(r => r.join("\t")).join("\n"), "2Rログ(TSV)をコピーしました");
+    copyText(rows.map(r => r.join("\t")).join("\n"), "2Rログ(勝ち抜け/負け抜け記録付きTSV)をコピーしました");
   });
   document.getElementById("btnCopyFinal").addEventListener("click", () => {
     const rows = [["問題", "モード", "点灯者", "点灯者結果", "ボード正解者"]];
