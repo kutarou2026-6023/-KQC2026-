@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KQC2026 テレビ投影用スコアボード</title>
+<title>KQC2026 テレビ投影用スコアボード（v8）</title>
 <style>
   :root {
     --bg: #070d19;
@@ -16,6 +16,7 @@
     --blue: #3b82f6;
     --blue-glow: rgba(59,130,246,0.28);
     --gold: #f59e0b;
+    --gold-glow: rgba(245,158,11,0.25);
     --green: #22c55e;
   }
   * { box-sizing: border-box; }
@@ -28,37 +29,38 @@
   }
 
   .wrap {
-    display: flex; flex-direction: column; height: 100vh; padding: 2vh 2.5vw; gap: 1.8vh;
+    display: flex; flex-direction: column; height: 100vh; padding: 2vh 2.5vw; gap: 1.6vh;
   }
 
   /* Header */
   .tv-header {
     display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 2px solid var(--border); padding-bottom: 1.2vh;
+    border-bottom: 2px solid var(--border); padding-bottom: 1.1vh;
   }
   .tv-title {
-    display: flex; align-items: baseline; gap: 16px;
+    display: flex; align-items: baseline; gap: 14px;
   }
   .tv-title h1 {
-    margin: 0; font-size: clamp(20px, 2.8vw, 42px); font-weight: 900;
+    margin: 0; font-size: clamp(20px, 2.7vw, 40px); font-weight: 900;
     letter-spacing: 0.04em;
     background: linear-gradient(90deg, #fff, #93c5fd);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .round-badge {
-    font-size: clamp(14px, 1.5vw, 24px); font-weight: 900;
+    font-size: clamp(13px, 1.4vw, 22px); font-weight: 900;
     padding: 4px 14px; border-radius: 8px;
     background: #1e3a8a; color: #dbeafe; border: 1px solid #3b82f6;
   }
+  .round-badge.draft { background: #78350f; color: #fef3c7; border-color: #f59e0b; }
   .round-badge.final { background: #7f1d1d; color: #fee2e2; border-color: #ef4444; }
 
   .tv-meta {
-    display: flex; align-items: center; gap: 14px;
-    font-size: clamp(13px, 1.4vw, 22px); font-weight: 800;
+    display: flex; align-items: center; gap: 12px;
+    font-size: clamp(12px, 1.35vw, 20px); font-weight: 800;
   }
   .meta-pill {
     background: var(--panel); border: 1px solid var(--border);
-    padding: 6px 14px; border-radius: 999px;
+    padding: 5px 13px; border-radius: 999px;
   }
   .meta-pill.finished {
     background: #78350f; border-color: var(--gold); color: #fef3c7;
@@ -69,11 +71,12 @@
   }
   .live-dot.err { background: var(--red); box-shadow: 0 0 10px var(--red); }
 
-  /* Winner / Timer Banner */
+  /* Banners */
   .overlay-banner {
     display: none;
-    padding: 1.2vh 2vw; border-radius: 12px; text-align: center;
-    font-size: clamp(18px, 2.4vw, 38px); font-weight: 900;
+    padding: 1vh 2vw; border-radius: 12px; text-align: center;
+    font-size: clamp(17px, 2.2vw, 34px); font-weight: 900;
+    line-height: 1.25;
   }
   .overlay-banner.win {
     display: block;
@@ -86,6 +89,14 @@
     font-variant-numeric: tabular-nums;
   }
   .overlay-banner.timer.urgent { border-color: #ef4444; color: #f87171; }
+  .overlay-banner.redng {
+    display: block;
+    background: #450a0a; border: 3px solid #ef4444; color: #fecaca;
+    font-size: clamp(15px, 1.8vw, 28px);
+  }
+  .banner-sub {
+    display: block; font-size: clamp(12px, 1.3vw, 20px); color: #fde68a; margin-top: 3px;
+  }
 
   /* 3x3 Grid */
   .tv-grid {
@@ -93,7 +104,7 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(3, 1fr);
-    gap: 1.8vh 1.6vw;
+    gap: 1.7vh 1.5vw;
     min-height: 0;
   }
 
@@ -101,11 +112,22 @@
     background: var(--panel);
     border: 2.5px solid var(--border);
     border-radius: 16px;
-    padding: 1.4vh 1.6vw;
+    padding: 1.4vh 1.5vw;
     display: flex; flex-direction: column; justify-content: space-between;
     position: relative;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     overflow: hidden;
+  }
+  .tv-card.win-2r {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 28px var(--gold-glow);
+  }
+  .tv-card.lose-2r {
+    opacity: 0.6; border-color: #475569; box-shadow: none;
+  }
+  .tv-card.limit-2r {
+    border-color: var(--green);
+    box-shadow: inset 0 0 24px rgba(34,197,94,0.2);
   }
   .tv-card.columbus {
     border-color: var(--red);
@@ -115,8 +137,15 @@
     border-color: var(--blue);
     box-shadow: inset 0 0 30px var(--blue-glow);
   }
+  .tv-card.draft-next {
+    border-color: var(--gold);
+    box-shadow: 0 0 28px rgba(245,158,11,0.55), inset 0 0 26px rgba(245,158,11,0.22);
+  }
   .tv-card.resting {
     opacity: 0.55; border-color: #475569; box-shadow: none;
+  }
+  .tv-card.blocked-red {
+    opacity: 0.7; border-color: #ef4444; box-shadow: inset 0 0 22px rgba(239,68,68,0.4);
   }
   .tv-card.winner {
     border-color: var(--gold);
@@ -124,11 +153,11 @@
   }
 
   .c-top {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
   }
   .c-name-wrap { min-width: 0; flex: 1; }
   .c-name {
-    font-size: clamp(18px, 2.1vw, 34px); font-weight: 900;
+    font-size: clamp(18px, 2.05vw, 33px); font-weight: 900;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     line-height: 1.15;
   }
@@ -137,24 +166,29 @@
     margin-top: 2px; letter-spacing: 0.02em;
   }
   .c-badge {
-    font-size: clamp(11px, 1.05vw, 17px); font-weight: 900;
+    font-size: clamp(10.5px, 1vw, 16px); font-weight: 900;
     padding: 4px 10px; border-radius: 6px; white-space: nowrap;
   }
   .b-red { background: var(--red); color: #fff; }
   .b-blue { background: var(--blue); color: #fff; }
   .b-gold { background: var(--gold); color: #000; }
+  .b-green { background: var(--green); color: #052e16; }
   .b-gray { background: #334155; color: #e2e8f0; }
 
   .c-mid {
     display: flex; align-items: baseline; justify-content: space-between;
   }
   .big-score {
-    font-size: clamp(32px, 4.6vw, 72px); font-weight: 900; line-height: 1;
+    font-size: clamp(32px, 4.5vw, 70px); font-weight: 900; line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .big-score small { font-size: 0.42em; font-weight: 800; margin-left: 4px; color: var(--muted); }
   .sub-score {
-    font-size: clamp(13px, 1.4vw, 22px); font-weight: 800; color: var(--muted);
+    font-size: clamp(12.5px, 1.35vw, 21px); font-weight: 800; color: var(--muted);
+  }
+  .draft-big-course {
+    font-size: clamp(20px, 2.4vw, 38px); font-weight: 900; text-align: center;
+    letter-spacing: 0.03em; padding: 0.6vh 0;
   }
 
   .prog-track {
@@ -170,13 +204,13 @@
 
   .dots-row { display: flex; gap: 6px; align-items: center; }
   .dot-o {
-    width: clamp(14px, 1.5vw, 24px); height: clamp(14px, 1.5vw, 24px);
+    width: clamp(14px, 1.45vw, 23px); height: clamp(14px, 1.45vw, 23px);
     border-radius: 50%; border: 2px solid #475569;
   }
   .dot-o.filled { background: var(--red); border-color: #fca5a5; box-shadow: 0 0 8px var(--red); }
   .dot-o.init { background: var(--gold); border-color: #fde68a; }
   .dot-x {
-    font-size: clamp(16px, 1.7vw, 26px); font-weight: 900; color: #334155;
+    font-size: clamp(16px, 1.65vw, 25px); font-weight: 900; color: #334155;
   }
   .dot-x.filled { color: var(--blue); text-shadow: 0 0 8px var(--blue); }
 
@@ -200,7 +234,7 @@
       <span id="roundBadge" class="round-badge">2R : 7○3×</span>
     </div>
     <div class="tv-meta">
-      <div id="qCounter" class="meta-pill">第 0 問</div>
+      <div id="qCounter" class="meta-pill">問題 0 / 50</div>
       <div class="meta-pill">
         <span id="liveDot" class="live-dot"></span>
         <span id="liveText">同期中</span>
@@ -230,7 +264,8 @@
 
   let state = null;
   let lastUpdatedAt = 0;
-  let forceView = "auto";
+  let lastRenderCache = null;
+  let forceView = "auto"; // "auto" | "r2" | "draft" | "final"
   let pollMs = 500;
   let pollTimer = null;
   let isPolling = false;
@@ -276,6 +311,7 @@
     return `(1R:${ordinal(r1Rank)})`;
   }
   function displayName(p) {
+    if (!p) return "";
     return (p.name && p.name.trim()) ? p.name.trim() : ("プレイヤー" + (p.id + 1));
   }
   function getInitO(r1Rank) {
@@ -287,16 +323,10 @@
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   }
-  function isWinStatus(st) {
-    return st === "win" || st === "auto_win" || st === "limit_win";
-  }
-  function isLoseStatus(st) {
-    return st === "lose" || st === "limit_lose";
-  }
 
   function sortR2Stats(stats) {
     return [...stats].sort((a, b) => {
-      const tier = s => isWinStatus(s.status) ? 2 : (s.status === "active" ? 1 : 0);
+      const tier = s => s.status === "win" ? 2 : (s.status === "lose" ? 0 : 1);
       if (tier(b) !== tier(a)) return tier(b) - tier(a);
 
       const t = tier(a);
@@ -328,25 +358,15 @@
 
     for (const log of (st.r2Logs || [])) {
       if (log.type === "finish") {
-        const preSorted = sortR2Stats(stats);
-        preSorted.forEach((s, rIdx) => { s.r2Rank = rIdx + 1; });
-
-        const curWins = stats.filter(s => isWinStatus(s.status)).length;
         const curActives = stats.filter(s => s.status === "active");
-        let reason = log.reason || null;
-        if (!reason) {
-          if (curWins >= 4) reason = "4win";
-          else if (curWins + curActives.length <= 4 && curActives.length > 0) reason = "auto_win";
-          else reason = "limit";
+        if ((log.reason === "4win" || log.reason === "auto_win") && curActives.length > 1 && qCount < 50) {
+          continue;
         }
+        const reason = curActives.length === 0 ? "all_decided" : (curActives.length === 1 ? "last_one" : "limit");
         const stepVal = qCount + 0.5;
         stats.forEach(s => {
           if (s.status === "active") {
-            if (s.r2Rank <= 4) {
-              s.status = (reason === "auto_win") ? "auto_win" : "limit_win";
-            } else {
-              s.status = "limit_lose";
-            }
+            s.status = reason === "last_one" ? "last_one" : "limit";
             s.finishQ = qCount;
             s.finishStep = stepVal;
           }
@@ -373,17 +393,58 @@
     }
 
     const sorted = sortR2Stats(stats);
-    sorted.forEach((s, i) => { s.r2Rank = i + 1; s.course = i < 4 ? "Columbus" : "Picasso"; });
-    const winCount = stats.filter(s => isWinStatus(s.status)).length;
+    sorted.forEach((s, i) => { s.r2Rank = i + 1; });
+    const winCount = stats.filter(s => s.status === "win").length;
+    const loseCount = stats.filter(s => s.status === "lose").length;
     const finishLabel = isFinished ? `${finishAfterQ}問終了後` : null;
-    return { stats, sorted, qCount, winCount, isFinished, finishLabel };
+    return { stats, sorted, qCount, winCount, loseCount, isFinished, finishLabel };
   }
 
-  function computeFinal(st, r2) {
+  function computeCourses(st, r2) {
+    const pickLookup = {};
+    (st.coursePicks || []).forEach(pk => {
+      if (pk && typeof pk.pid === "number" && (pk.course === "Columbus" || pk.course === "Picasso")) {
+        if (pickLookup[pk.pid] === undefined) pickLookup[pk.pid] = pk.course;
+      }
+    });
+    const rows = r2.sorted.map(s2 => ({
+      pid: s2.id, name: s2.name, r1Rank: s2.r1Rank, r2Rank: s2.r2Rank,
+      r2O: s2.o, r2X: s2.x, r2Status: s2.status, course: null, method: "pending"
+    }));
+    let colManual = 0, picManual = 0, closedCourse = null, nextPid = null;
+    for (const row of rows) {
+      if (closedCourse) {
+        row.course = closedCourse === "Columbus" ? "Picasso" : "Columbus";
+        row.method = "auto";
+        continue;
+      }
+      const chosen = pickLookup[row.pid];
+      if (chosen && ((chosen === "Columbus" && colManual < 5) || (chosen === "Picasso" && picManual < 5))) {
+        row.course = chosen; row.method = "manual";
+        if (chosen === "Columbus") colManual++; else picManual++;
+        if (colManual === 5) closedCourse = "Columbus";
+        else if (picManual === 5) closedCourse = "Picasso";
+      } else {
+        nextPid = row.pid;
+        break;
+      }
+    }
+    let colTotal = 0, picTotal = 0;
+    const byPid = {};
+    rows.forEach(r => {
+      if (r.course === "Columbus") colTotal++;
+      else if (r.course === "Picasso") picTotal++;
+      byPid[r.pid] = r;
+    });
+    return { rows, byPid, colTotal, picTotal, closedCourse, nextPid, isComplete: (colTotal + picTotal === 9) && colTotal >= 4 && colTotal <= 5 };
+  }
+
+  function computeFinal(st, r2, courses) {
     const stats = st.players.map(p => ({
       id: p.id, name: displayName(p), r1Rank: p.r1Rank,
       r2Rank: r2.stats[p.id].r2Rank,
-      course: r2.stats[p.id].course, pts: 0, totalOk: 0, ng: 0, rest: 0
+      course: courses.byPid[p.id] ? courses.byPid[p.id].course : null,
+      pts: 0, totalOk: 0, ng: 0, rest: 0
     }));
     for (const log of (st.finalLogs || [])) {
       const wasRest = stats.map(s => s.rest > 0);
@@ -391,15 +452,26 @@
       if (log.mode === "red") {
         const s = stats[log.buzzerPid];
         if (s && !wasRest[s.id]) {
-          if (log.buzzerCorrect) { s.pts += 4; s.totalOk++; }
-          else { s.ng++; s.rest = Math.max(0, s.ng - 1); }
+          if (log.buzzerCorrect) { s.pts += 3; s.totalOk++; }
+          else {
+            s.ng++;
+            const penalty = Math.max(0, s.ng - 1);
+            s.rest = penalty;
+            const bSet = new Set(log.boardCorrectPids || []);
+            stats.forEach(p => {
+              if (wasRest[p.id]) return;
+              if (p.id === s.id && penalty > 0) return;
+              if (bSet.has(p.id)) { p.pts += 1; p.totalOk++; }
+            });
+          }
         }
       } else if (log.mode === "blue") {
         const bSet = new Set(log.boardCorrectPids || []);
         stats.forEach(s => {
           if (wasRest[s.id]) return;
+          if (s.course !== "Picasso") return;
           if (s.id === log.buzzerPid) {
-            if (bSet.has(s.id)) { s.pts += 2; s.totalOk++; }
+            if (bSet.has(s.id)) { s.pts += 3; s.totalOk++; }
             else { s.ng++; s.rest = s.ng; }
           } else if (bSet.has(s.id)) {
             s.pts += 1; s.totalOk++;
@@ -424,41 +496,40 @@
     if (!state) return;
     const view = forceView === "auto" ? (state.activeView || "r2") : forceView;
     const r2 = computeR2(state);
-    const f = computeFinal(state, r2);
+    const courses = computeCourses(state, r2);
+    const f = computeFinal(state, r2, courses);
+    lastRenderCache = { r2, courses, f, view };
+
     const badge = document.getElementById("roundBadge");
     const qEl = document.getElementById("qCounter");
     const grid = document.getElementById("tvGrid");
 
     if (view === "r2") {
-      badge.textContent = "2R : 7○3×クイズ";
+      badge.textContent = "2R : 7○3×";
       badge.className = "round-badge";
       if (r2.isFinished) {
         qEl.className = "meta-pill finished";
-        qEl.textContent = `🏁 ${r2.finishLabel}  ｜  Columbus 4名 / Picasso 5名`;
+        qEl.textContent = `🏁 ${r2.finishLabel}  ｜  全順位決定済`;
       } else {
         qEl.className = "meta-pill";
-        qEl.textContent = `問題 ${r2.qCount} / 50  ｜  勝抜 ${r2.winCount} / 4名`;
+        qEl.textContent = `問題 ${r2.qCount} / 50  ｜  勝抜 ${r2.winCount} / 負抜 ${r2.loseCount}`;
       }
 
       let list = [...r2.stats];
-      if (state.tvSort === "r1rank") {
-        list.sort((a, b) => a.r1Rank - b.r1Rank);
-      } else if (state.tvSort === "r2rank") {
-        list.sort((a, b) => a.r2Rank - b.r2Rank);
-      } else if (state.tvSort === "rank") {
-        list = [...r2.sorted];
-      }
+      if (state.tvSort === "r1rank") list.sort((a, b) => a.r1Rank - b.r1Rank);
+      else if (state.tvSort === "r2rank") list.sort((a, b) => a.r2Rank - b.r2Rank);
+      else if (state.tvSort === "rank") list = [...r2.sorted];
+
       grid.innerHTML = list.map(s => {
-        const isCol = isWinStatus(s.status);
-        const isPic = isLoseStatus(s.status);
-        const cls = isCol ? "columbus" : (isPic ? "picasso" : "");
+        const cls = s.status === "win" ? "win-2r"
+          : (s.status === "lose" ? "lose-2r"
+          : ((s.status === "limit" || s.status === "last_one") ? "limit-2r" : ""));
         const ord2 = ordinal(s.r2Rank);
         let tag = `<span class="c-badge b-gray">2R ${ord2}</span>`;
-        if (s.status === "win") tag = `<span class="c-badge b-red">★ ${ord2} 勝ち抜け (Columbus)</span>`;
-        else if (s.status === "auto_win") tag = `<span class="c-badge b-red">★ ${ord2} 自動勝抜 (Columbus)</span>`;
-        else if (s.status === "limit_win") tag = `<span class="c-badge b-red">★ ${ord2} 判定勝抜 (Columbus)</span>`;
-        else if (s.status === "lose") tag = `<span class="c-badge b-blue">× ${ord2} 負け抜け (Picasso)</span>`;
-        else if (s.status === "limit_lose") tag = `<span class="c-badge b-blue">${ord2} Picasso確定</span>`;
+        if (s.status === "win") tag = `<span class="c-badge b-gold">★ ${ord2} 勝ち抜け</span>`;
+        else if (s.status === "lose") tag = `<span class="c-badge b-gray">× ${ord2} 負け抜け</span>`;
+        else if (s.status === "last_one") tag = `<span class="c-badge b-green">${ord2} 残存確定</span>`;
+        else if (s.status === "limit") tag = `<span class="c-badge b-green">${ord2} 判定確定</span>`;
         else if (s.o === 6) tag = `<span class="c-badge b-gold">🔥 リーチ</span>`;
 
         let oDots = "";
@@ -481,8 +552,8 @@
               ${tag}
             </div>
             <div class="c-mid">
-              <div class="big-score" style="color:${isCol ? '#f87171' : '#fff'};">${s.o}<small>○</small></div>
-              <div class="big-score" style="color:${isPic ? '#60a5fa' : '#94a3b8'};">${s.x}<small>×</small></div>
+              <div class="big-score" style="color:${s.status === "win" ? '#fbbf24' : '#fff'};">${s.o}<small>○</small></div>
+              <div class="big-score" style="color:${s.status === "lose" ? '#60a5fa' : '#94a3b8'};">${s.x}<small>×</small></div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div class="dots-row">${oDots}</div>
@@ -491,28 +562,78 @@
           </div>
         `;
       }).join("");
+    } else if (view === "draft") {
+      badge.textContent = "コース選択（1st → 9th）";
+      badge.className = "round-badge draft";
+      qEl.className = courses.isComplete ? "meta-pill finished" : "meta-pill";
+      qEl.textContent = courses.isComplete
+        ? `確定：赤 ${courses.colTotal}名 ／ 青 ${courses.picTotal}名`
+        : `赤 ${courses.colTotal}/5名  ｜  青 ${courses.picTotal}/5名`;
+
+      grid.innerHTML = courses.rows.map(r => {
+        const isNext = r2.isFinished && !courses.isComplete && courses.nextPid === r.pid;
+        const cls = r.course === "Columbus" ? "columbus"
+          : (r.course === "Picasso" ? "picasso" : (isNext ? "draft-next" : ""));
+        let tag = `<span class="c-badge b-gray">2R ${ordinal(r.r2Rank)}</span>`;
+        let bodyTxt = `<div class="draft-big-course" style="color:#64748b;">待機中</div>`;
+        if (r.course === "Columbus") {
+          tag = `<span class="c-badge b-red">${r.method === "auto" ? "自動決定" : "選択済"}</span>`;
+          bodyTxt = `<div class="draft-big-course" style="color:#f87171;">🔴 Columbus</div>`;
+        } else if (r.course === "Picasso") {
+          tag = `<span class="c-badge b-blue">${r.method === "auto" ? "自動決定" : "選択済"}</span>`;
+          bodyTxt = `<div class="draft-big-course" style="color:#60a5fa;">🔵 Picasso</div>`;
+        } else if (isNext) {
+          tag = `<span class="c-badge b-gold">選択中</span>`;
+          bodyTxt = `<div class="draft-big-course" style="color:#fbbf24;">コース選択中…</div>`;
+        }
+        return `
+          <div class="tv-card ${cls}">
+            <div class="c-top">
+              <div class="c-name-wrap">
+                <div class="c-name">${escapeHtml(r.name)}</div>
+                <div class="c-r1-sub">2R:${ordinal(r.r2Rank)} · ${escapeHtml(formatR1Sub(r.r1Rank))}</div>
+              </div>
+              ${tag}
+            </div>
+            ${bodyTxt}
+            <div class="sub-score" style="text-align:center;">2R成績：${r.r2O}○${r.r2X}×</div>
+          </div>
+        `;
+      }).join("");
     } else {
       badge.textContent = "FINAL : 100pt先取";
       badge.className = "round-badge final";
-      qEl.className = "meta-pill";
-      qEl.textContent = `第 ${f.qCount + 1} 問目  ｜  トップ ${f.maxPts} / 100pt`;
+      qEl.className = f.isFinished ? "meta-pill finished" : "meta-pill";
+      qEl.textContent = f.isFinished
+        ? `🏁 全 ${f.qCount} 問終了  ｜  優勝 ${f.winner ? f.winner.pts : f.maxPts}pt`
+        : `第 ${f.qCount + 1} 問目  ｜  トップ ${f.maxPts} / 100pt`;
+
+      const pending = state.pendingRedNg;
       let list = [...f.stats];
-      if (state.tvSort === "r1rank") {
-        list.sort((a, b) => a.r1Rank - b.r1Rank);
-      } else if (state.tvSort === "r2rank") {
-        list.sort((a, b) => a.r2Rank - b.r2Rank);
-      } else if (state.tvSort === "rank") {
-        list = [...f.sorted];
-      }
+      if (state.tvSort === "r1rank") list.sort((a, b) => a.r1Rank - b.r1Rank);
+      else if (state.tvSort === "r2rank") list.sort((a, b) => a.r2Rank - b.r2Rank);
+      else if (state.tvSort === "rank") list = [...f.sorted];
+
       grid.innerHTML = list.map(s => {
         const isCol = s.course === "Columbus";
+        const isPic = s.course === "Picasso";
         const isRest = s.rest > 0;
+        const isPendingNgBuzzer = pending && pending.pid === s.id;
+        const isBlockedByNew = isPendingNgBuzzer && !pending.isFirstNg;
         const isWin = f.isFinished && f.winner && f.winner.id === s.id;
-        const cls = isWin ? "winner" : (isRest ? "resting" : (isCol ? "columbus" : "picasso"));
-        const tag = isWin
-          ? `<span class="c-badge b-gold">👑 優勝</span>`
-          : (isRest ? `<span class="c-badge b-gray">⏸ あと${s.rest}問休み</span>`
-            : (isCol ? `<span class="c-badge b-red">赤 Columbus</span>` : `<span class="c-badge b-blue">青 Picasso</span>`));
+
+        const cls = isWin ? "winner"
+          : (isBlockedByNew ? "blocked-red"
+          : (isRest ? "resting" : (isCol ? "columbus" : (isPic ? "picasso" : ""))));
+
+        let tag = `<span class="c-badge b-gray">未選択</span>`;
+        if (isWin) tag = `<span class="c-badge b-gold">👑 優勝</span>`;
+        else if (isBlockedByNew) tag = `<span class="c-badge b-red">誤答・不参加(休${pending.penaltyRest})</span>`;
+        else if (isRest) tag = `<span class="c-badge b-gray">⏸ あと${s.rest}問休み</span>`;
+        else if (isPendingNgBuzzer && pending.isFirstNg) tag = `<span class="c-badge b-gold">初回誤答・参加可</span>`;
+        else if (isCol) tag = `<span class="c-badge b-red">赤 Columbus</span>`;
+        else if (isPic) tag = `<span class="c-badge b-blue">青 Picasso</span>`;
+
         const pct = Math.min(100, s.pts);
         const pCls = isWin ? "prog-gold" : (isCol ? "prog-red" : "prog-blue");
 
@@ -534,16 +655,24 @@
         `;
       }).join("");
     }
-    updateOverlay(r2, f, view);
+    updateOverlay(r2, courses, f, view);
   }
 
-  function updateOverlay(r2, f, view) {
+  function updateOverlay(r2, courses, f, view) {
     const el = document.getElementById("overlayBanner");
     if (view === "final" && f.isFinished && f.winner) {
       el.className = "overlay-banner win";
-      el.textContent = `👑 優勝：${f.winner.name}（${f.winner.pts} pt / 正解 ${f.winner.totalOk} 回）`;
+      el.textContent = `👑 優勝：${f.winner.name}（${f.winner.pts} pt / 総正解 ${f.winner.totalOk} 回）`;
       return;
     }
+
+    const pending = (state && view === "final") ? state.pendingRedNg : null;
+    const pendingSub = pending
+      ? (pending.isFirstNg
+          ? `🔴 ${displayName(state.players[pending.pid])} 誤答（初回・休みなし／全員ボード参加可）`
+          : `🔴 ${displayName(state.players[pending.pid])} ${pending.nextNgCount}回目誤答（次回${pending.penaltyRest}問休み／ボード不参加）`)
+      : "";
+
     if (state && state.timerEndAt) {
       const now = getTimerNow();
       const effectiveEndAt = state.timerEndAt - TV_SYNC_LEAD_MS;
@@ -551,12 +680,20 @@
         const rem = Math.max(0, (effectiveEndAt - now) / 1000);
         const isUp = rem <= 0.05;
         el.className = "overlay-banner timer" + ((isUp || rem <= 3) ? " urgent" : "");
-        el.textContent = isUp
+        const mainText = isUp
           ? `⏱ タイムアップ！ボードをオープンしてください！`
           : `⏱ ボード記入タイム：残り ${rem.toFixed(1)} 秒`;
+        el.innerHTML = escapeHtml(mainText) + (pendingSub ? `<span class="banner-sub">${escapeHtml(pendingSub)}</span>` : "");
         return;
       }
     }
+
+    if (pendingSub) {
+      el.className = "overlay-banner redng";
+      el.textContent = pendingSub + " → 全員ボード解答へ！";
+      return;
+    }
+
     el.className = "overlay-banner";
     el.textContent = "";
   }
@@ -597,19 +734,21 @@
   }
 
   setInterval(() => {
-    if (!state) return;
+    if (!state || !lastRenderCache) return;
     const el = document.getElementById("overlayBanner");
-    if (state.timerEndAt || el.classList.contains("timer")) {
-      const view = forceView === "auto" ? (state.activeView || "r2") : forceView;
-      const r2 = computeR2(state);
-      const f = computeFinal(state, r2);
-      updateOverlay(r2, f, view);
+    const timerVisible = el.classList.contains("timer");
+    const hasActiveTimer = Boolean(state.timerEndAt) && ((state.timerEndAt - TV_SYNC_LEAD_MS) > getTimerNow() - 4000);
+    if (hasActiveTimer || timerVisible) {
+      updateOverlay(lastRenderCache.r2, lastRenderCache.courses, lastRenderCache.f, lastRenderCache.view);
     }
   }, 50);
 
   document.getElementById("btnModeCycle").addEventListener("click", (e) => {
-    forceView = forceView === "auto" ? "r2" : (forceView === "r2" ? "final" : "auto");
-    e.target.textContent = "表示: " + (forceView === "auto" ? "自動連動" : forceView === "r2" ? "2R固定" : "Final固定");
+    const order = ["auto", "r2", "draft", "final"];
+    const next = order[(order.indexOf(forceView) + 1) % order.length];
+    forceView = next;
+    const lbl = next === "auto" ? "自動連動" : next === "r2" ? "2R固定" : next === "draft" ? "選択固定" : "Final固定";
+    e.target.textContent = "表示: " + lbl;
     render();
   });
   document.getElementById("btnSpeed").addEventListener("click", (e) => {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KQC2026 操作コンソール（スマホ用）</title>
+<title>KQC2026 操作コンソール（スマホ用・v8）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -23,6 +23,8 @@
     --green-bd: #86efac;
     --gold: #d97706;
     --gold-bg: #fffbeb;
+    --gold-bd: #fcd34d;
+    --gray-bg: #e2e8f0;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -39,22 +41,24 @@
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   input, select, textarea { font-family: inherit; }
 
-  /* Header */
+  /* Sticky Header + Tabs Combined */
+  .sticky-head {
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
   .topbar {
     background: var(--navy); color: #fff;
-    padding: 10px 12px;
-    position: sticky; top: 0; z-index: 50;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    padding: 9px 11px;
   }
   .topbar-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
-  .brand { font-weight: 800; font-size: 15px; letter-spacing: 0.02em; }
-  .brand small { font-weight: 500; font-size: 11px; color: #94a3b8; display: block; }
+  .brand { font-weight: 800; font-size: 14px; letter-spacing: 0.02em; }
+  .brand small { font-weight: 500; font-size: 10px; color: #94a3b8; display: block; }
   .sync-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11px; font-weight: 700;
-    padding: 4px 10px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700;
+    padding: 3px 9px; border-radius: 999px;
     background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
   }
   .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
@@ -63,31 +67,30 @@
   .sync-err .sync-dot { background: #ef4444; }
 
   .tv-tools {
-    display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center;
+    display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; align-items: center;
   }
   .btn-mini {
     background: #1e293b; color: #f8fafc; border: 1px solid #475569;
-    padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    padding: 4px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
   }
   .btn-mini:active { background: #334155; }
   .btn-mini.accent { background: #2563eb; border-color: #3b82f6; }
 
-  /* Tabs */
+  /* 5 Tabs */
   .tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
     background: #fff; border-bottom: 2px solid var(--border);
-    position: sticky; top: 82px; z-index: 40;
   }
   .tab-btn {
-    padding: 10px 4px; background: #fff; color: var(--muted);
-    font-size: 12px; font-weight: 700; text-align: center;
-    border-bottom: 3px solid transparent;
+    padding: 9px 2px; background: #fff; color: var(--muted);
+    font-size: 11px; font-weight: 800; text-align: center;
+    border-bottom: 3px solid transparent; white-space: nowrap;
   }
   .tab-btn.active {
     color: var(--navy); border-bottom-color: var(--blue); background: #f8fafc;
   }
 
-  .container { max-width: 960px; margin: 0 auto; padding: 12px; padding-bottom: 60px; }
+  .container { max-width: 960px; margin: 0 auto; padding: 12px; padding-bottom: 64px; }
   .panel { display: none; }
   .panel.active { display: block; }
 
@@ -104,14 +107,16 @@
 
   /* Alert */
   .banner {
-    padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 700;
-    margin-bottom: 12px; border: 1px solid;
+    padding: 10px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+    margin-bottom: 10px; border: 1px solid;
   }
   .banner-info { background: var(--blue-bg); color: #1e40af; border-color: var(--blue-bd); }
-  .banner-warn { background: var(--gold-bg); color: #92400e; border-color: #fcd34d; }
-  .banner-win { background: var(--red); color: #fff; border-color: #991b1b; text-align: center; font-size: 15px; }
+  .banner-warn { background: var(--gold-bg); color: #92400e; border-color: var(--gold-bd); }
+  .banner-red  { background: var(--red-bg); color: #991b1b; border-color: var(--red-bd); }
+  .banner-win  { background: var(--red); color: #fff; border-color: #991b1b; text-align: center; font-size: 14px; }
+  .banner-ok   { background: var(--green-bg); color: #166534; border-color: var(--green-bd); }
   .banner-flex {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   }
 
   /* Entry List */
@@ -165,30 +170,33 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .btn-primary { background: var(--blue); color: #fff; }
+  .btn-red { background: var(--red); color: #fff; }
   .btn-dark { background: var(--navy); color: #fff; }
   .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); }
   .btn-danger { background: var(--red); color: #fff; }
   .btn-green { background: var(--green); color: #fff; }
+  .btn-gold { background: var(--gold); color: #fff; }
 
-  /* 2R / Final Grid */
+  /* Status bar */
   .status-bar {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-    background: var(--navy); color: #fff; padding: 10px 12px; border-radius: 10px; margin-bottom: 10px;
+    background: var(--navy); color: #fff; padding: 9px 11px; border-radius: 10px; margin-bottom: 10px;
   }
-  .stat-chips { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+  .stat-chips { display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; font-weight: 700; }
   .chip { background: #1e293b; padding: 4px 8px; border-radius: 6px; }
   .chip-red { background: #7f1d1d; color: #fecaca; }
   .chip-blue { background: #1e3a8a; color: #bfdbfe; }
   .chip-gold { background: #92400e; color: #fef3c7; }
+  .chip-green { background: #14532d; color: #bbf7d0; }
 
   .sort-toolbar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     background: #fff; border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 10px; font-size: 12px; font-weight: 700;
+    padding: 7px 10px; margin-bottom: 10px; font-size: 12px; font-weight: 700;
   }
-  .sort-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sort-btns { display: flex; gap: 5px; flex-wrap: wrap; }
   .sort-btn {
-    padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 800;
+    padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 800;
     background: #f1f5f9; color: var(--slate); border: 1px solid var(--border);
   }
   .sort-btn.active {
@@ -206,51 +214,96 @@
     padding: 10px; display: flex; flex-direction: column; gap: 6px;
     position: relative;
   }
+  .p-card.win-2r { border-color: #d97706; background: #fffbeb; }
+  .p-card.lose-2r { border-color: #64748b; background: #e2e8f0; }
+  .p-card.limit-2r { border-color: #16a34a; background: #f0fdf4; }
   .p-card.columbus { border-color: var(--red); background: var(--red-bg); }
   .p-card.picasso { border-color: var(--blue); background: var(--blue-bg); }
   .p-card.resting { opacity: 0.65; background: #e2e8f0; border-color: #94a3b8; }
+  .p-card.blocked-red { opacity: 0.78; background: #fee2e2; border-color: #ef4444; }
+  .p-card.not-eligible { opacity: 0.52; background: #f1f5f9; border-color: #cbd5e1; }
   .p-card.selected { box-shadow: 0 0 0 3px var(--green); border-color: var(--green); background: var(--green-bg); }
 
   .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; }
   .p-name-wrap { min-width: 0; flex: 1; }
-  .p-name { font-size: 14px; font-weight: 800; word-break: break-all; line-height: 1.25; }
+  .p-name { font-size: 13.5px; font-weight: 800; word-break: break-all; line-height: 1.25; }
   .p-r1-sub {
     font-size: 10px; font-weight: 700; color: var(--muted);
     margin-top: 2px; letter-spacing: 0.01em;
   }
   .p-tag {
-    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+    font-size: 9.5px; font-weight: 800; padding: 2px 5px; border-radius: 4px;
     white-space: nowrap;
   }
   .tag-red { background: var(--red); color: #fff; }
   .tag-blue { background: var(--blue); color: #fff; }
   .tag-gray { background: #475569; color: #fff; }
   .tag-gold { background: var(--gold); color: #fff; }
+  .tag-green { background: var(--green); color: #fff; }
 
   .p-score-row { display: flex; align-items: baseline; justify-content: space-between; }
-  .p-big { font-size: 22px; font-weight: 900; }
-  .p-sub { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .p-big { font-size: 21px; font-weight: 900; }
+  .p-sub { font-size: 10.5px; color: var(--muted); font-weight: 700; }
 
   .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
   .btn-o {
-    background: var(--red); color: #fff; padding: 10px 0; border-radius: 8px;
-    font-size: 15px; font-weight: 900;
+    background: var(--red); color: #fff; padding: 10px 4px; border-radius: 8px;
+    font-size: 14px; font-weight: 900; line-height: 1.15;
   }
   .btn-o:active { transform: scale(0.97); }
   .btn-x {
-    background: var(--blue); color: #fff; padding: 10px 0; border-radius: 8px;
-    font-size: 15px; font-weight: 900;
+    background: var(--blue); color: #fff; padding: 10px 4px; border-radius: 8px;
+    font-size: 14px; font-weight: 900; line-height: 1.15;
   }
+  .btn-x small { display: block; font-size: 9.5px; font-weight: 700; margin-top: 2px; }
   .btn-x:active { transform: scale(0.97); }
+
+  /* Course Draft UI */
+  .draft-turn-card {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 2.5px solid #d97706; border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    text-align: center;
+  }
+  .draft-turn-label { font-size: 11.5px; font-weight: 800; color: #92400e; margin-bottom: 4px; }
+  .draft-turn-name { font-size: 22px; font-weight: 900; color: #0f172a; margin-bottom: 4px; }
+  .draft-turn-sub { font-size: 11.5px; color: #78350f; font-weight: 700; margin-bottom: 12px; }
+  .draft-choice-btns {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .draft-pick-btn {
+    padding: 14px 8px; border-radius: 10px; color: #fff; font-weight: 900; font-size: 15px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .draft-pick-btn small { display: block; font-size: 11px; font-weight: 700; margin-top: 3px; opacity: 0.92; }
+  .draft-pick-btn.red { background: var(--red); }
+  .draft-pick-btn.blue { background: var(--blue); }
+  .draft-pick-btn:active { transform: scale(0.98); }
+
+  .draft-row {
+    display: grid; grid-template-columns: 50px 1fr auto;
+    gap: 8px; align-items: center;
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 6px;
+    border: 1.5px solid var(--border); background: #fff;
+  }
+  .draft-row.is-next { border-color: #d97706; background: #fffbeb; box-shadow: 0 0 0 2px #fcd34d; }
+  .draft-row.is-col { border-color: var(--red); background: var(--red-bg); }
+  .draft-row.is-pic { border-color: var(--blue); background: var(--blue-bg); }
+  .draft-rank {
+    font-size: 13px; font-weight: 900; color: var(--navy); text-align: center;
+    background: #f1f5f9; border-radius: 6px; padding: 4px 2px;
+  }
+  .draft-name { font-size: 14px; font-weight: 800; }
+  .draft-meta { font-size: 10.5px; color: var(--muted); font-weight: 700; }
 
   /* Final Mode Tabs */
   .mode-bar {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
   }
   .mode-btn {
-    padding: 10px 6px; border-radius: 8px; font-size: 12px; font-weight: 800;
-    background: #fff; color: var(--slate); border: 2px solid var(--border);
+    padding: 9px 4px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
+    background: #fff; color: var(--slate); border: 2px solid var(--border); line-height: 1.25;
   }
+  .mode-btn small { font-size: 9.5px; font-weight: 700; }
   .mode-btn.active-red { background: var(--red); color: #fff; border-color: var(--red); }
   .mode-btn.active-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
   .mode-btn.active-green { background: var(--green); color: #fff; border-color: var(--green); }
@@ -262,22 +315,25 @@
   .timer-val { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; color: #38bdf8; }
   .timer-val.urgent { color: #f87171; }
 
+  .red-ng-panel {
+    background: var(--red-bg); border: 2.5px solid var(--red); border-radius: 10px;
+    padding: 11px 12px; margin-bottom: 10px;
+  }
+  .red-ng-title { font-size: 13.5px; font-weight: 900; color: #991b1b; margin-bottom: 4px; }
+  .red-ng-desc { font-size: 11.5px; color: #7f1d1d; font-weight: 700; margin-bottom: 8px; }
+
   /* Log list */
   .log-list { max-height: 260px; overflow-y: auto; font-size: 12px; }
   .log-item {
     display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 6px;
     border-bottom: 1px solid #e2e8f0;
   }
-  .log-item.log-win-row {
-    background: var(--red-bg);
-  }
-  .log-item.log-lose-row {
-    background: var(--blue-bg);
-  }
+  .log-item.log-win-row { background: var(--gold-bg); }
+  .log-item.log-lose-row { background: #e2e8f0; }
   .log-item.log-finish {
-    background: var(--gold-bg); color: #92400e; font-weight: 800; border-radius: 6px;
+    background: var(--green-bg); color: #166534; font-weight: 800; border-radius: 6px;
     padding: 7px 8px; flex-direction: column; align-items: stretch; gap: 4px; margin: 4px 0;
-    border: 1px solid #fcd34d;
+    border: 1px solid var(--green-bd);
   }
   .log-finish-head {
     display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -289,8 +345,11 @@
     display: inline-block; font-size: 10px; font-weight: 800;
     padding: 2px 6px; border-radius: 4px; margin-left: 4px; white-space: nowrap;
   }
-  .log-badge-red { background: var(--red); color: #fff; }
-  .log-badge-blue { background: var(--blue); color: #fff; }
+  .log-badge-gold { background: var(--gold); color: #fff; }
+  .log-badge-gray { background: #475569; color: #fff; }
+  .log-badge-green { background: var(--green); color: #fff; }
+
+  .hint-line { font-size: 10.5px; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
 
   .toast {
     position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -303,30 +362,33 @@
 </head>
 <body>
 
-<div class="topbar">
-  <div class="topbar-row">
-    <div class="brand">
-      ピカソの卵杯 〜KQC2026〜
-      <small>スマホ操作コンソール（Vercel＋Upstash同期）</small>
+<div class="sticky-head">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        ピカソの卵杯 〜KQC2026〜 <span style="font-size:10px;color:#38bdf8;">v8</span>
+        <small>スマホ操作コンソール（Vercel＋Upstash同期）</small>
+      </div>
+      <div id="syncPill" class="sync-pill">
+        <span class="sync-dot"></span>
+        <span id="syncText">接続確認中...</span>
+      </div>
     </div>
-    <div id="syncPill" class="sync-pill">
-      <span class="sync-dot"></span>
-      <span id="syncText">接続確認中...</span>
+    <div class="tv-tools">
+      <button class="btn-mini accent" id="btnCopyTvUrl">📺 TV URLコピー</button>
+      <button class="btn-mini" id="btnOpenTv">📺 TVを開く</button>
+      <button class="btn-mini" id="btnTvSort">TV並び順: 席順</button>
+      <button class="btn-mini" id="btnPull">🔄 再読込</button>
     </div>
   </div>
-  <div class="tv-tools">
-    <button class="btn-mini accent" id="btnCopyTvUrl">📺 TV画面URLをコピー</button>
-    <button class="btn-mini" id="btnOpenTv">📺 TV画面を開く</button>
-    <button class="btn-mini" id="btnTvSort">TV並び順: 席順</button>
-    <button class="btn-mini" id="btnPull">🔄 再読込</button>
-  </div>
-</div>
 
-<div class="tabs">
-  <button class="tab-btn active" data-tab="entry">① 1R入力</button>
-  <button class="tab-btn" data-tab="r2">② 2R (7○3×)</button>
-  <button class="tab-btn" data-tab="final">③ Final (100pt)</button>
-  <button class="tab-btn" data-tab="export">④ スプシ連携</button>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="entry">① 1R入力</button>
+    <button class="tab-btn" data-tab="r2">② 2R</button>
+    <button class="tab-btn" data-tab="draft">③ 選択</button>
+    <button class="tab-btn" data-tab="final">④ Final</button>
+    <button class="tab-btn" data-tab="export">⑤ 出力</button>
+  </div>
 </div>
 
 <div class="container">
@@ -374,10 +436,11 @@
       <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">
         ※通常はデフォルト（<code>kqc2026</code>）のままでOKです。PC側も同じURLの <code>/tv.html</code> を開くだけで自動同期されます。
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-outline" id="btnResetR2">2Rログだけリセット</button>
-        <button class="btn btn-outline" id="btnResetFinal">Finalログだけリセット</button>
-        <button class="btn btn-danger" id="btnResetAll">全データ初期化</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnResetR2">2Rリセット</button>
+        <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnResetDraft">コース選択リセット</button>
+        <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnResetFinal">Finalリセット</button>
+        <button class="btn btn-danger" style="padding:7px 10px;font-size:12px;" id="btnResetAll">全データ初期化</button>
       </div>
     </div>
   </section>
@@ -391,6 +454,7 @@
         <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnR2Undo">↩ 1手戻す</button>
       </div>
     </div>
+    <div class="hint-line">※全員の2R順位（1st〜9th）を決めるため、4名勝ち抜けでは終了せず、残存1名以下または限定50問終了まで継続します。</div>
     <div id="r2Banner"></div>
     <div id="r2Grid" class="grid-9"></div>
 
@@ -400,32 +464,53 @@
     </div>
   </section>
 
-  <!-- TAB 3: FINAL -->
+  <!-- TAB 3: COURSE DRAFT -->
+  <section id="tab-draft" class="panel">
+    <div class="status-bar">
+      <div class="stat-chips" id="draftStats"></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnDraftUndo">↩ 1人戻す</button>
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnDraftReset">リセット</button>
+      </div>
+    </div>
+    <div id="draftBanner"></div>
+    <div id="draftTurnArea"></div>
+    <div class="card">
+      <div class="card-title">
+        <span>2R順位順 コース選択状況（各コース 最低4名・最大5名）</span>
+      </div>
+      <div class="hint-line">※一方のコースが4名になっても締め切られません。どちらかが<strong>5名</strong>に達した時点で残りの参加者は自動的にもう一方に決定します。</div>
+      <div id="draftList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: FINAL -->
   <section id="tab-final" class="panel">
     <div class="status-bar">
       <div class="stat-chips" id="fStats"></div>
       <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" id="btnFUndo">↩ 1手戻す</button>
     </div>
 
+    <div id="fCourseWarn"></div>
     <div id="fWinBanner"></div>
 
     <div class="sort-toolbar">
       <span>Final カード並び順：</span>
       <div class="sort-btns">
         <button class="sort-btn active" data-fsort="seat">席順(1〜9)</button>
-        <button class="sort-btn" data-fsort="r1rank">1R順位順(1st〜9th)</button>
-        <button class="sort-btn" data-fsort="r2rank">2R順位順(1st〜9th)</button>
+        <button class="sort-btn" data-fsort="r1rank">1R順位順</button>
+        <button class="sort-btn" data-fsort="r2rank">2R順位順</button>
         <button class="sort-btn" data-fsort="franks">Final順位順</button>
       </div>
     </div>
 
     <div class="mode-bar">
-      <button class="mode-btn active-red" data-fmode="red">🔴 赤ボタン<br><small>Columbus +4pt</small></button>
-      <button class="mode-btn" data-fmode="blue">🔵 青→ボード<br><small>点灯者+2 / 他+1</small></button>
+      <button class="mode-btn active-red" data-fmode="red">🔴 赤ボタン<br><small>正解+3 / 誤答→全ボ</small></button>
+      <button class="mode-btn" data-fmode="blue">🔵 青→ボード<br><small>点灯+3 / 他青+1</small></button>
       <button class="mode-btn" data-fmode="through">⬜ スルーボード<br><small>全員 +1pt</small></button>
     </div>
 
-    <!-- 全モード共通ボードタイマー（Columbus表示中でも操作可能） -->
+    <!-- 全モード共通ボードタイマー（Columbus表示中・赤誤答ボード中も常時操作可能） -->
     <div class="timer-box">
       <div>
         <div style="font-size:11px;color:#94a3b8;font-weight:700;">ボード記入タイマー（TV同期・全モード共通）</div>
@@ -434,6 +519,17 @@
       <div style="display:flex;gap:6px;">
         <button class="btn btn-primary" style="padding:7px 12px;font-size:12px;" id="btnTimerStart">▶ 10秒開始</button>
         <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnTimerReset">リセット</button>
+      </div>
+    </div>
+
+    <!-- 赤誤答 → 全員ボード用コントロール -->
+    <div id="redNgPanel" class="red-ng-panel" style="display:none;">
+      <div class="red-ng-title" id="redNgTitle"></div>
+      <div class="red-ng-desc" id="redNgDesc"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-green" style="flex:1;padding:9px 10px;font-size:12.5px;" id="btnCommitRedNg">✅ 全員ボード結果を確定する</button>
+        <button class="btn btn-outline" style="padding:9px 10px;font-size:12px;" id="btnClearRedNgSel">選択クリア</button>
+        <button class="btn btn-outline" style="padding:9px 10px;font-size:12px;" id="btnCancelRedNg">↩ 誤答取消</button>
       </div>
     </div>
 
@@ -454,6 +550,7 @@
       </div>
     </div>
 
+    <div class="hint-line" id="fModeHint"></div>
     <div id="fGrid" class="grid-9"></div>
 
     <div class="card" style="margin-top:12px;">
@@ -462,7 +559,7 @@
     </div>
   </section>
 
-  <!-- TAB 4: EXPORT -->
+  <!-- TAB 5: EXPORT -->
   <section id="tab-export" class="panel">
     <div class="card">
       <div class="card-title">Googleスプレッドシート貼り付け用（TSVコピー）</div>
@@ -472,6 +569,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-primary" id="btnCopySummary">📋 総合結果をコピー</button>
         <button class="btn btn-outline" id="btnCopyR2">📋 2Rログをコピー</button>
+        <button class="btn btn-outline" id="btnCopyDraft">📋 コース選択をコピー</button>
         <button class="btn btn-outline" id="btnCopyFinal">📋 Finalログをコピー</button>
       </div>
     </div>
@@ -513,17 +611,32 @@
       players.push({ id: i, name: "", r1Rank: i + 1 });
     }
     return {
-      version: 7,
+      version: 8,
       updatedAt: Date.now(),
-      activeView: "r2",     // "r2" | "final"
+      activeView: "r2",     // "r2" | "draft" | "final"
       tvSort: "seat",       // "seat" | "r1rank" | "r2rank" | "rank"
       finalSort: "seat",    // "seat" | "r1rank" | "r2rank" | "franks"
       players: players,
       r2Logs: [],
+      coursePicks: [],      // [{ pid, course: "Columbus"|"Picasso" }]
       finalLogs: [],
+      pendingRedNg: null,   // { pid, isFirstNg, nextNgCount, penaltyRest } | null
       timerEndAt: 0,
       timerClockBase: "server"
     };
+  }
+
+  function normalizeLoadedState(raw) {
+    const base = createInitialState();
+    const s = Object.assign(base, raw || {});
+    s.version = 8;
+    if (!Array.isArray(s.players) || s.players.length !== 9) s.players = base.players;
+    if (!Array.isArray(s.r2Logs)) s.r2Logs = [];
+    if (!Array.isArray(s.coursePicks)) s.coursePicks = [];
+    if (!Array.isArray(s.finalLogs)) s.finalLogs = [];
+    if (s.pendingRedNg && typeof s.pendingRedNg.pid !== "number") s.pendingRedNg = null;
+    if (!["r2", "draft", "final"].includes(s.activeView)) s.activeView = "r2";
+    return s;
   }
 
   let state = createInitialState();
@@ -569,10 +682,11 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
   }
 
   function displayName(p) {
+    if (!p) return "";
     return (p.name && p.name.trim()) ? p.name.trim() : ("プレイヤー" + (p.id + 1));
   }
 
@@ -583,29 +697,16 @@
     return 0;
   }
 
-  function isWinStatus(st) {
-    return st === "win" || st === "auto_win" || st === "limit_win";
-  }
-  function isLoseStatus(st) {
-    return st === "lose" || st === "limit_lose";
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
   }
 
-  // 2R順位ソート（厳密ルール）：
-  // 【勝ち抜け側（tier 2）】
-  //   ① 勝ち抜けが速い方が上位 (finishStep 昇順)
-  //   ② 同時の場合、○の数が多い方が上位 (o 降順)
-  //   ③ ○同数の場合、×の数が少ない方が上位 (x 昇順)
-  //   ④ ×同数の場合、1R順位が高い方が上位 (r1Rank 昇順)
-  // 【進行中（tier 1）】
-  //   ○降順 → ×昇順 → 1R順位昇順
-  // 【負け抜け側（tier 0）】
-  //   ① 早く負け抜けした人が最下位から順に埋まる (finishStep 降順＝遅い負け抜けが上位)
-  //   ② 同時負け抜けの場合、○の数が少ない方が下位 (o 降順)
-  //   ③ ○同数の場合、×の数が多い方が下位 (x 昇順)
-  //   ④ ×同数の場合、1R順位が下の方が下位 (r1Rank 昇順)
+  // ==========================================
+  // 2R計算（v8: 全員の1st〜9th順位決定ラウンド）
+  // ==========================================
   function sortR2Stats(stats) {
     return [...stats].sort((a, b) => {
-      const tier = s => isWinStatus(s.status) ? 2 : (s.status === "active" ? 1 : 0);
+      const tier = s => s.status === "win" ? 2 : (s.status === "lose" ? 0 : 1);
       if (tier(b) !== tier(a)) return tier(b) - tier(a);
 
       const t = tier(a);
@@ -625,18 +726,17 @@
     });
   }
 
-  function finishReasonText(reason) {
-    if (reason === "auto_win") return "残存全員勝ち抜け（Columbus/Picasso色分け）";
-    if (reason === "4win") return "4名勝ち抜け確定（Columbus/Picasso色分け）";
-    return "限定問題数終了（Columbus/Picasso色分け）";
+  function finishReasonText2R(reason) {
+    if (reason === "all_decided") return "全員の勝抜/負抜が決定";
+    if (reason === "last_one") return "残存1名のため順位確定";
+    return "限定50問終了（残存者を判定確定）";
   }
 
-  function statusOutcomeLabel(status) {
-    if (status === "win") return "勝ち抜け";
-    if (status === "auto_win") return "自動勝抜 (Columbus)";
-    if (status === "limit_win") return "判定勝抜 (Columbus)";
-    if (status === "lose") return "負け抜け";
-    if (status === "limit_lose") return "Picasso確定 (負け抜け)";
+  function statusOutcomeLabel2R(status) {
+    if (status === "win") return "勝ち抜け(7○)";
+    if (status === "lose") return "負け抜け(3×)";
+    if (status === "last_one") return "残存1名確定";
+    if (status === "limit") return "50問終了確定";
     return "";
   }
 
@@ -649,7 +749,7 @@
       gotO: 0,
       o: getInitO(p.r1Rank),
       x: 0,
-      status: "active", // "active" | "win" | "auto_win" | "limit_win" | "lose" | "limit_lose"
+      status: "active", // "active" | "win" | "lose" | "last_one" | "limit"
       finishQ: null,
       finishStep: null
     }));
@@ -665,35 +765,26 @@
     for (let idx = 0; idx < state.r2Logs.length; idx++) {
       const log = state.r2Logs[idx];
       if (log.type === "finish") {
-        // n問終了後 / 50問終了後の確定処理（問題自体とは別ステップ: finishStep = qCount + 0.5）
-        const preSorted = sortR2Stats(stats);
-        preSorted.forEach((s, rIdx) => { s.r2Rank = rIdx + 1; });
-
-        const curWins = stats.filter(s => isWinStatus(s.status)).length;
         const curActives = stats.filter(s => s.status === "active");
-        let reason = log.reason || null;
-        if (!reason) {
-          if (curWins >= 4) reason = "4win";
-          else if (curWins + curActives.length <= 4 && curActives.length > 0) reason = "auto_win";
-          else reason = "limit";
+        if ((log.reason === "4win" || log.reason === "auto_win") && curActives.length > 1 && qCount < 50) {
+          continue;
         }
+        let reason = log.reason;
+        if (curActives.length === 0) reason = "all_decided";
+        else if (curActives.length === 1) reason = "last_one";
+        else reason = "limit";
 
-        const resolvedList = [];
         const stepVal = qCount + 0.5;
+        const resolvedList = [];
         stats.forEach(s => {
           if (s.status === "active") {
-            if (s.r2Rank <= 4) {
-              s.status = (reason === "auto_win") ? "auto_win" : "limit_win";
-            } else {
-              s.status = "limit_lose";
-            }
+            s.status = (reason === "last_one") ? "last_one" : "limit";
             s.finishQ = qCount;
             s.finishStep = stepVal;
             resolvedList.push(s);
           }
         });
 
-        // 確定後の順位を反映
         const postSorted = sortR2Stats(stats);
         postSorted.forEach((s, rIdx) => { s.r2Rank = rIdx + 1; });
         resolvedList.sort((a, b) => a.r2Rank - b.r2Rank);
@@ -736,15 +827,9 @@
           }
         }
         logEntries.push({
-          kind: "q",
-          qNum: qCount,
-          type: "o",
-          pid: log.pid,
-          name: s ? s.name : "",
-          o: s ? s.o : 0,
-          x: s ? s.x : 0,
-          outcome: outcome,
-          fixedRank: fixedRank
+          kind: "q", qNum: qCount, type: "o", pid: log.pid,
+          name: s ? s.name : "", o: s ? s.o : 0, x: s ? s.x : 0,
+          outcome, fixedRank
         });
       } else if (log.type === "x" && log.pid !== undefined) {
         const s = stats[log.pid];
@@ -758,49 +843,33 @@
             s.finishStep = qCount;
             loseOrderCounter++;
             outcome = "lose";
-            fixedRank = 10 - loseOrderCounter; // 最初の3×が9th（最下位）、次が8th…
+            fixedRank = 10 - loseOrderCounter;
           }
         }
         logEntries.push({
-          kind: "q",
-          qNum: qCount,
-          type: "x",
-          pid: log.pid,
-          name: s ? s.name : "",
-          o: s ? s.o : 0,
-          x: s ? s.x : 0,
-          outcome: outcome,
-          fixedRank: fixedRank
+          kind: "q", qNum: qCount, type: "x", pid: log.pid,
+          name: s ? s.name : "", o: s ? s.o : 0, x: s ? s.x : 0,
+          outcome, fixedRank
         });
       } else {
         logEntries.push({
-          kind: "q",
-          qNum: qCount,
-          type: "through",
-          pid: null,
-          name: "",
-          o: null,
-          x: null,
-          outcome: null,
-          fixedRank: null
+          kind: "q", qNum: qCount, type: "through", pid: null,
+          name: "", o: null, x: null, outcome: null, fixedRank: null
         });
       }
     }
 
     const sorted = sortR2Stats(stats);
-    sorted.forEach((s, idx) => {
-      s.r2Rank = idx + 1;
-      s.course = idx < 4 ? "Columbus" : "Picasso";
-    });
+    sorted.forEach((s, idx) => { s.r2Rank = idx + 1; });
 
-    const winCount = stats.filter(s => isWinStatus(s.status)).length;
+    const winCount = stats.filter(s => s.status === "win").length;
     const loseCount = stats.filter(s => s.status === "lose").length;
     const activeCount = stats.filter(s => s.status === "active").length;
 
     let pendingReason = null;
     if (!isFinished) {
-      if (winCount >= 4) pendingReason = "4win";
-      else if (activeCount > 0 && (winCount + activeCount) <= 4) pendingReason = "auto_win";
+      if (activeCount === 0) pendingReason = "all_decided";
+      else if (activeCount === 1) pendingReason = "last_one";
       else if (qCount >= 50) pendingReason = "limit";
     }
     const canFinalize = !isFinished && pendingReason !== null;
@@ -813,15 +882,99 @@
     };
   }
 
-  function computeFinal(r2) {
+  // ==========================================
+  // コース選択計算（v8: 上位から選択、最低4・最大5名）
+  // ==========================================
+  function computeCourses(r2) {
+    const manualByPid = {};
+    let colManual = 0;
+    let picManual = 0;
+    const validPicks = [];
+
+    const pickLookup = {};
+    (state.coursePicks || []).forEach(pk => {
+      if (pk && typeof pk.pid === "number" && (pk.course === "Columbus" || pk.course === "Picasso")) {
+        if (pickLookup[pk.pid] === undefined) pickLookup[pk.pid] = pk.course;
+      }
+    });
+
+    let closedCourse = null;
+    const rows = r2.sorted.map(s2 => {
+      return {
+        pid: s2.id,
+        name: s2.name,
+        r1Rank: s2.r1Rank,
+        r2Rank: s2.r2Rank,
+        r2O: s2.o,
+        r2X: s2.x,
+        r2Status: s2.status,
+        course: null,      // "Columbus" | "Picasso" | null
+        method: "pending", // "manual" | "auto" | "pending"
+        pickOrder: null
+      };
+    });
+
+    let orderCounter = 0;
+    let nextPid = null;
+    let nextRow = null;
+
+    for (const row of rows) {
+      if (closedCourse) {
+        const autoCourse = closedCourse === "Columbus" ? "Picasso" : "Columbus";
+        row.course = autoCourse;
+        row.method = "auto";
+        continue;
+      }
+      const chosen = pickLookup[row.pid];
+      if (chosen && ((chosen === "Columbus" && colManual < 5) || (chosen === "Picasso" && picManual < 5))) {
+        orderCounter++;
+        row.course = chosen;
+        row.method = "manual";
+        row.pickOrder = orderCounter;
+        manualByPid[row.pid] = chosen;
+        validPicks.push({ pid: row.pid, course: chosen });
+        if (chosen === "Columbus") colManual++;
+        else picManual++;
+        if (colManual === 5) closedCourse = "Columbus";
+        else if (picManual === 5) closedCourse = "Picasso";
+      } else {
+        nextPid = row.pid;
+        nextRow = row;
+        break;
+      }
+    }
+
+    let colTotal = 0;
+    let picTotal = 0;
+    const byPid = {};
+    rows.forEach(r => {
+      if (r.course === "Columbus") colTotal++;
+      else if (r.course === "Picasso") picTotal++;
+      byPid[r.pid] = r;
+    });
+
+    const isComplete = (colTotal + picTotal === 9) && colTotal >= 4 && colTotal <= 5 && picTotal >= 4 && picTotal <= 5;
+    return {
+      rows, byPid, validPicks,
+      colManual, picManual, colTotal, picTotal,
+      closedCourse, nextPid, nextRow, isComplete
+    };
+  }
+
+  // ==========================================
+  // Final計算（v8: クロス・フリーズ・チャンス）
+  // ==========================================
+  function computeFinal(r2, courses) {
     const stats = state.players.map(p => {
       const r2s = r2.stats[p.id];
+      const cr = courses.byPid[p.id];
       return {
         id: p.id,
         name: displayName(p),
         r1Rank: p.r1Rank,
         r2Rank: r2s.r2Rank,
-        course: r2s.course,
+        course: cr ? cr.course : null,
+        courseMethod: cr ? cr.method : "pending",
         pts: 0,
         btnOk: 0,
         brdOk: 0,
@@ -839,12 +992,23 @@
         const s = stats[log.buzzerPid];
         if (s && !wasResting[s.id]) {
           if (log.buzzerCorrect) {
-            s.pts += 4;
+            s.pts += 3;
             s.btnOk++;
             s.totalOk++;
           } else {
             s.ng++;
-            s.rest = Math.max(0, s.ng - 1);
+            const penalty = Math.max(0, s.ng - 1);
+            s.rest = penalty;
+            const bSet = new Set(log.boardCorrectPids || []);
+            stats.forEach(p => {
+              if (wasResting[p.id]) return;
+              if (p.id === s.id && penalty > 0) return;
+              if (bSet.has(p.id)) {
+                p.pts += 1;
+                p.brdOk++;
+                p.totalOk++;
+              }
+            });
           }
         }
       } else if (log.mode === "blue") {
@@ -852,9 +1016,10 @@
         const bPid = log.buzzerPid;
         stats.forEach(s => {
           if (wasResting[s.id]) return;
+          if (s.course !== "Picasso") return;
           if (s.id === bPid) {
             if (bSet.has(s.id)) {
-              s.pts += 2;
+              s.pts += 3;
               s.btnOk++;
               s.totalOk++;
             } else {
@@ -921,7 +1086,6 @@
     syncTimer = setTimeout(pushToServer, 120);
   }
 
-  // タイマー開始・リセット用：待機なしで即座に送信
   function pushNow() {
     bumpUpdatedAt();
     saveLocal();
@@ -968,7 +1132,7 @@
     }
   }
 
-  async function pullFromServer(isInit) {
+  async function pullFromServer(isInit, doneToast) {
     setSyncBadge("busy", "読込中...");
     try {
       const t0 = Date.now();
@@ -979,20 +1143,22 @@
       if (res.ok && data.ok) {
         document.getElementById("envAlert").style.display = "none";
         if (data.state && data.state.players) {
-          state = Object.assign(createInitialState(), data.state);
+          state = normalizeLoadedState(data.state);
           saveLocal();
           renderAll(true);
           setSyncBadge("ok", "同期OK (" + ROOM_ID + ")");
-          if (!isInit) showToast("最新データを読み込みました");
+          if (doneToast) showToast(doneToast);
+          else if (!isInit) showToast("最新データを読み込みました");
         } else {
           if (isInit) {
             try {
               const saved = localStorage.getItem(LOCAL_KEY());
-              if (saved) state = Object.assign(createInitialState(), JSON.parse(saved));
+              if (saved) state = normalizeLoadedState(JSON.parse(saved));
             } catch (e) {}
           }
           renderAll(true);
           await pushToServer();
+          if (doneToast) showToast(doneToast);
         }
       } else if (data.error === "ENV_NOT_SET") {
         setSyncBadge("err", "Redis未設定");
@@ -1007,11 +1173,27 @@
     } catch (e) {
       try {
         const saved = localStorage.getItem(LOCAL_KEY());
-        if (saved) state = Object.assign(createInitialState(), JSON.parse(saved));
+        if (saved) state = normalizeLoadedState(JSON.parse(saved));
       } catch (err) {}
       setSyncBadge("err", "ローカル動作中");
       renderAll(true);
+      if (doneToast) showToast(doneToast);
     }
+  }
+
+  function switchTab(tabName) {
+    currentTab = tabName;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.getElementById("tab-" + tabName).classList.add("active");
+    if (tabName === "r2" || tabName === "draft" || tabName === "final") {
+      if (state.activeView !== tabName) {
+        state.activeView = tabName;
+        pushNow();
+      }
+    }
+    renderAll(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   // ==========================================
@@ -1121,26 +1303,20 @@
   // ==========================================
   // 描画: TAB 2 (2R)
   // ==========================================
-  function renderR2() {
-    const r2 = computeR2();
+  function renderR2(r2) {
     const statsEl = document.getElementById("r2Stats");
     if (r2.isFinished) {
       statsEl.innerHTML = `
-        <span class="chip chip-gold">🏁 ${escapeHtml(r2.finishLabel)}</span>
-        <span class="chip chip-red">Columbus: 4名</span>
-        <span class="chip chip-blue">Picasso: 5名</span>
-      `;
-    } else if (r2.canFinalize) {
-      statsEl.innerHTML = `
-        <span class="chip chip-gold">問題: ${r2.qCount} / 50（終了処理前）</span>
-        <span class="chip chip-red">勝抜: ${r2.winCount} / 4</span>
-        <span class="chip chip-blue">負抜(3×): ${r2.loseCount}</span>
+        <span class="chip chip-green">🏁 ${escapeHtml(r2.finishLabel)}</span>
+        <span class="chip chip-gold">勝抜(7○): ${r2.winCount}名</span>
+        <span class="chip">負抜(3×): ${r2.loseCount}名</span>
       `;
     } else {
       statsEl.innerHTML = `
         <span class="chip">問題: ${r2.qCount} / 50</span>
-        <span class="chip chip-red">勝抜(Columbus): ${r2.winCount} / 4</span>
-        <span class="chip chip-blue">負抜(3×): ${r2.loseCount}</span>
+        <span class="chip chip-gold">勝抜(7○): ${r2.winCount}</span>
+        <span class="chip">負抜(3×): ${r2.loseCount}</span>
+        <span class="chip">残存: ${r2.activeCount}名</span>
       `;
     }
 
@@ -1148,23 +1324,29 @@
 
     const banner = document.getElementById("r2Banner");
     if (r2.isFinished) {
-      banner.innerHTML = `<div class="banner banner-win">🏁 ${escapeHtml(r2.finishLabel)}：2R終了！Columbus（赤・4名）とPicasso（青・5名）が確定しました → 「③ Final」へ</div>`;
+      banner.innerHTML = `
+        <div class="banner banner-ok banner-flex">
+          <span>🏁 ${escapeHtml(r2.finishLabel)}（${escapeHtml(finishReasonText2R(r2.finishReason))}）：全員の2R順位（1st〜9th）が確定しました！</span>
+          <button class="btn btn-gold" style="padding:7px 12px;font-size:12px;" id="btnGoDraftFromR2">③ コース選択へ進む →</button>
+        </div>
+      `;
+      const goBtn = document.getElementById("btnGoDraftFromR2");
+      if (goBtn) goBtn.addEventListener("click", () => switchTab("draft"));
     } else if (r2.canFinalize) {
       const labelAfter = `${r2.qCount}問終了後`;
       banner.innerHTML = `
         <div class="banner banner-warn banner-flex">
           <span>⏸ ${r2.qCount}問目の状態を表示中（終了条件を満たしています）</span>
-          <button class="btn btn-danger" style="padding:7px 12px;font-size:12px;" id="btnR2Finalize">🏁 「${escapeHtml(labelAfter)}」の色分けを実行</button>
+          <button class="btn btn-green" style="padding:7px 12px;font-size:12px;" id="btnR2Finalize">🏁 「${escapeHtml(labelAfter)}」の順位を確定</button>
         </div>
       `;
       const finBtn = document.getElementById("btnR2Finalize");
       if (finBtn) {
         finBtn.addEventListener("click", () => {
           pushR2FinishStep(r2.pendingReason, r2.qCount);
-          renderR2();
-          renderFinal();
+          renderAll(false);
           schedulePush();
-          showToast(`${r2.qCount}問終了後の色分けを確定しました`);
+          showToast(`${r2.qCount}問終了後の2R順位を確定しました`);
         });
       }
     } else {
@@ -1175,23 +1357,25 @@
     grid.innerHTML = "";
     r2.stats.forEach(s => {
       const card = document.createElement("div");
-      const isCol = isWinStatus(s.status);
-      const isPic = isLoseStatus(s.status);
-      card.className = "p-card" + (isCol ? " columbus" : isPic ? " picasso" : "");
+      const cls = s.status === "win" ? " win-2r"
+        : (s.status === "lose" ? " lose-2r"
+        : ((s.status === "limit" || s.status === "last_one") ? " limit-2r" : ""));
+      card.className = "p-card" + cls;
 
       const ord2 = ordinal(s.r2Rank);
       let tagHtml = `<span class="p-tag tag-gray">2R ${ord2}</span>`;
-      if (s.status === "win") tagHtml = `<span class="p-tag tag-red">★${ord2} 勝抜</span>`;
-      else if (s.status === "auto_win") tagHtml = `<span class="p-tag tag-red">★${ord2} 自動勝抜</span>`;
-      else if (s.status === "limit_win") tagHtml = `<span class="p-tag tag-red">★${ord2} 判定勝抜</span>`;
-      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-blue">×${ord2} 負抜</span>`;
-      else if (s.status === "limit_lose") tagHtml = `<span class="p-tag tag-blue">${ord2} Picasso</span>`;
-      else if (s.o === 6 && s.x === 2) tagHtml = `<span class="p-tag tag-gold">🔥Wリーチ</span>`;
+      if (s.status === "win") tagHtml = `<span class="p-tag tag-gold">★${ord2} 勝抜</span>`;
+      else if (s.status === "lose") tagHtml = `<span class="p-tag tag-gray">×${ord2} 負抜</span>`;
+      else if (s.status === "last_one") tagHtml = `<span class="p-tag tag-green">${ord2} 確定</span>`;
+      else if (s.status === "limit") tagHtml = `<span class="p-tag tag-green">${ord2} 判定</span>`;
+      else if (s.o === 6 && s.x === 2) tagHtml = `<span class="p-tag tag-red">🔥Wリーチ</span>`;
       else if (s.o === 6) tagHtml = `<span class="p-tag tag-gold">🔥リーチ</span>`;
       else if (s.x === 2) tagHtml = `<span class="p-tag tag-blue">⚠2×</span>`;
 
       const disabled = (s.status !== "active" || r2.isFinished || r2.canFinalize) ? "disabled" : "";
-      const courseSuffix = r2.isFinished ? `${s.course}確定` : `暫定${s.course}`;
+      const subNote = s.status === "active"
+        ? `初期${s.initO}○ / 獲得${s.gotO}○ → 暫定${ord2}`
+        : `初期${s.initO}○ / 獲得${s.gotO}○ → ${ord2}確定`;
 
       card.innerHTML = `
         <div class="p-head">
@@ -1205,7 +1389,7 @@
           <div class="p-big" style="color:var(--red);">${s.o}<span style="font-size:13px;">○</span></div>
           <div class="p-big" style="color:var(--blue);">${s.x}<span style="font-size:13px;">×</span></div>
         </div>
-        <div class="p-sub">初期${s.initO}○ / 獲得${s.gotO}○ → ${courseSuffix}</div>
+        <div class="p-sub">${subNote}</div>
         <div class="btn-pair">
           <button class="btn-o" data-r2-act="o" data-pid="${s.id}" ${disabled}>○</button>
           <button class="btn-x" data-r2-act="x" data-pid="${s.id}" ${disabled}>×</button>
@@ -1221,16 +1405,13 @@
       const items = r2.logEntries.map(e => {
         if (e.kind === "finish") {
           const detailTags = e.resolved.map(r => {
-            const isCol = isWinStatus(r.status);
-            const cls = isCol ? "log-badge-red" : "log-badge-blue";
-            const shortLbl = r.status === "auto_win" ? "自動勝抜" : (r.status === "limit_win" ? "判定勝抜" : "Picasso負抜");
-            return `<span class="log-badge ${cls}">${ordinal(r.r2Rank)} ${escapeHtml(r.name)} (${shortLbl} ${r.o}○${r.x}×)</span>`;
+            return `<span class="log-badge log-badge-green">${ordinal(r.r2Rank)} ${escapeHtml(r.name)} (${r.o}○${r.x}×)</span>`;
           }).join("");
           return `
             <div class="log-item log-finish">
               <div class="log-finish-head">
                 <strong>${e.afterQ}問終了後</strong>
-                <span>🏁 ${escapeHtml(finishReasonText(e.reason))}</span>
+                <span>🏁 ${escapeHtml(finishReasonText2R(e.reason))}</span>
               </div>
               ${detailTags ? `<div class="log-finish-details">${detailTags}</div>` : ""}
             </div>
@@ -1244,10 +1425,10 @@
         let badgeHtml = "";
         if (e.outcome === "win") {
           rowCls = " log-win-row";
-          badgeHtml = `<span class="log-badge log-badge-red">★勝ち抜け (${ordinal(e.fixedRank)})</span>`;
+          badgeHtml = `<span class="log-badge log-badge-gold">★勝ち抜け (${ordinal(e.fixedRank)})</span>`;
         } else if (e.outcome === "lose") {
           rowCls = " log-lose-row";
-          badgeHtml = `<span class="log-badge log-badge-blue">×負け抜け (${ordinal(e.fixedRank)})</span>`;
+          badgeHtml = `<span class="log-badge log-badge-gray">×負け抜け (${ordinal(e.fixedRank)})</span>`;
         }
         return `<div class="log-item${rowCls}"><strong>Q${e.qNum}</strong><span>${mark} ${escapeHtml(e.name)} (${e.o}○${e.x}×)${badgeHtml}</span></div>`;
       });
@@ -1256,20 +1437,146 @@
   }
 
   // ==========================================
-  // 描画: TAB 3 (Final)
+  // 描画: TAB 3 (Course Draft)
   // ==========================================
-  function renderFinal() {
-    const r2 = computeR2();
-    const f = computeFinal(r2);
+  function renderDraft(r2, courses) {
+    document.getElementById("draftStats").innerHTML = `
+      <span class="chip chip-red">Columbus: ${courses.colTotal} / 5</span>
+      <span class="chip chip-blue">Picasso: ${courses.picTotal} / 5</span>
+      <span class="chip">${courses.isComplete ? "確定済" : `選択済 ${courses.validPicks.length}名`}</span>
+    `;
+
+    document.getElementById("btnDraftUndo").disabled = (courses.validPicks.length === 0);
+
+    const banner = document.getElementById("draftBanner");
+    if (!r2.isFinished) {
+      banner.innerHTML = `
+        <div class="banner banner-warn banner-flex">
+          <span>⚠ 2Rがまだ終了していません（暫定順位を表示中）。全員の2R順位が確定してからコース選択を進めてください。</span>
+          <button class="btn btn-dark" style="padding:6px 10px;font-size:11.5px;" id="btnBackToR2">② 2Rへ戻る</button>
+        </div>
+      `;
+      const backBtn = document.getElementById("btnBackToR2");
+      if (backBtn) backBtn.addEventListener("click", () => switchTab("r2"));
+    } else if (courses.isComplete) {
+      const autoMsg = courses.closedCourse
+        ? `${courses.closedCourse}が5名に到達したため残りを自動決定しました！`
+        : `全員のコースが決定しました！`;
+      banner.innerHTML = `
+        <div class="banner banner-ok banner-flex">
+          <span>✅ コース確定（赤 ${courses.colTotal}名 ／ 青 ${courses.picTotal}名）— ${autoMsg}</span>
+          <button class="btn btn-danger" style="padding:7px 12px;font-size:12px;" id="btnGoFinalFromDraft">④ Finalへ進む →</button>
+        </div>
+      `;
+      const goBtn = document.getElementById("btnGoFinalFromDraft");
+      if (goBtn) goBtn.addEventListener("click", () => switchTab("final"));
+    } else {
+      banner.innerHTML = "";
+    }
+
+    const turnArea = document.getElementById("draftTurnArea");
+    if (r2.isFinished && !courses.isComplete && courses.nextRow) {
+      const nr = courses.nextRow;
+      const colRem = 5 - courses.colManual;
+      const picRem = 5 - courses.picManual;
+      const colNote = colRem === 1 ? "あと1名で締切（5人目）" : `現在 ${courses.colManual}/5名`;
+      const picNote = picRem === 1 ? "あと1名で締切（5人目）" : `現在 ${courses.picManual}/5名`;
+      turnArea.innerHTML = `
+        <div class="draft-turn-card">
+          <div class="draft-turn-label">ただいまの選択権（2R ${ordinal(nr.r2Rank)}）</div>
+          <div class="draft-turn-name">${escapeHtml(nr.name)}</div>
+          <div class="draft-turn-sub">1R:${ordinal(nr.r1Rank)} ／ 2R成績：${nr.r2O}○${nr.r2X}×（${escapeHtml(statusOutcomeLabel2R(nr.r2Status) || "確定")}）</div>
+          <div class="draft-choice-btns">
+            <button class="draft-pick-btn red" data-pick-course="Columbus" data-pick-pid="${nr.pid}">
+              🔴 Columbus<small>${colNote}</small>
+            </button>
+            <button class="draft-pick-btn blue" data-pick-course="Picasso" data-pick-pid="${nr.pid}">
+              🔵 Picasso<small>${picNote}</small>
+            </button>
+          </div>
+        </div>
+      `;
+      turnArea.querySelectorAll("button[data-pick-course]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pid = Number(btn.dataset.pickPid);
+          const course = btn.dataset.pickCourse;
+          const r2Now = computeR2();
+          const cBefore = computeCourses(r2Now);
+          state.coursePicks = [...cBefore.validPicks, { pid, course }];
+          state.activeView = "draft";
+          renderAll(false);
+          pushNow();
+          const cAfter = computeCourses(computeR2());
+          if (cAfter.isComplete) {
+            showToast(`${cAfter.closedCourse}が5名到達！コース選択が完了しました`);
+          } else {
+            showToast(`${displayName(state.players[pid])} → ${course}`);
+          }
+        });
+      });
+    } else {
+      turnArea.innerHTML = "";
+    }
+
+    const listEl = document.getElementById("draftList");
+    listEl.innerHTML = courses.rows.map(r => {
+      const isNext = r2.isFinished && !courses.isComplete && courses.nextPid === r.pid;
+      const cls = r.course === "Columbus" ? "is-col" : (r.course === "Picasso" ? "is-pic" : (isNext ? "is-next" : ""));
+      let rightHtml = `<span class="p-tag tag-gray">${isNext ? "選択中..." : "待機中"}</span>`;
+      if (r.course === "Columbus") {
+        const suffix = r.method === "auto" ? " (自動)" : " (選択)";
+        rightHtml = `<span class="p-tag tag-red">🔴 Columbus${suffix}</span>`;
+      } else if (r.course === "Picasso") {
+        const suffix = r.method === "auto" ? " (自動)" : " (選択)";
+        rightHtml = `<span class="p-tag tag-blue">🔵 Picasso${suffix}</span>`;
+      }
+      return `
+        <div class="draft-row ${cls}">
+          <div class="draft-rank">${ordinal(r.r2Rank)}</div>
+          <div>
+            <div class="draft-name">${escapeHtml(r.name)}</div>
+            <div class="draft-meta">${formatR1Sub(r.r1Rank)} · 2R: ${r.r2O}○${r.r2X}× (${escapeHtml(statusOutcomeLabel2R(r.r2Status) || "進行中")})</div>
+          </div>
+          <div>${rightHtml}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // ==========================================
+  // 描画: TAB 4 (Final)
+  // ==========================================
+  function renderFinal(r2, courses, f) {
+    const courseReady = courses.isComplete;
+    const qChipText = f.isFinished ? `🏁 全 ${f.qCount} 問終了` : `第 ${f.qCount + 1} 問目`;
 
     document.getElementById("fStats").innerHTML = `
-      <span class="chip">第 ${f.qCount + 1} 問目</span>
+      <span class="chip ${f.isFinished ? "chip-green" : ""}">${qChipText}</span>
+      <span class="chip chip-red">赤 ${courses.colTotal}名</span>
+      <span class="chip chip-blue">青 ${courses.picTotal}名</span>
       <span class="chip" style="background:#b45309;">トップ: ${f.maxPts} / 100pt</span>
     `;
 
+    document.getElementById("btnCommitBoard").disabled = !courseReady || f.isFinished;
+    document.getElementById("btnCommitRedNg").disabled = !courseReady || f.isFinished;
+
+    const warnEl = document.getElementById("fCourseWarn");
+    if (!courseReady) {
+      warnEl.innerHTML = `
+        <div class="banner banner-warn banner-flex">
+          <span>⚠ コース選択が未完了です。「③ 選択」で9名のコースを確定するまで得点操作はできません。</span>
+          <button class="btn btn-gold" style="padding:6px 10px;font-size:11.5px;" id="btnGoDraftFromFinal">③ コース選択へ</button>
+        </div>
+      `;
+      const b = document.getElementById("btnGoDraftFromFinal");
+      if (b) b.addEventListener("click", () => switchTab("draft"));
+    } else {
+      warnEl.innerHTML = "";
+    }
+
     const winEl = document.getElementById("fWinBanner");
     if (f.isFinished && f.winner) {
-      winEl.innerHTML = `<div class="banner banner-win">👑 100pt到達！優勝：${escapeHtml(f.winner.name)}（${f.winner.pts}pt / 正解${f.winner.totalOk}回）</div>`;
+      winEl.innerHTML = `<div class="banner banner-win">👑 100pt到達！優勝：${escapeHtml(f.winner.name)}（${f.winner.pts}pt / 総正解${f.winner.totalOk}回）</div>`;
     } else {
       winEl.innerHTML = "";
     }
@@ -1283,38 +1590,59 @@
       if (btn.dataset.fmode === finalMode) {
         btn.classList.add(finalMode === "red" ? "active-red" : finalMode === "blue" ? "active-blue" : "active-green");
       }
+      btn.disabled = Boolean(state.pendingRedNg) && btn.dataset.fmode !== "red";
     });
 
+    const pending = state.pendingRedNg;
+    const redNgPanel = document.getElementById("redNgPanel");
     const boardCtrl = document.getElementById("boardControl");
     const blueArea = document.getElementById("bluePickerArea");
-    if (finalMode === "red") {
+    const modeHint = document.getElementById("fModeHint");
+
+    if (pending) {
+      const pStat = f.stats[pending.pid];
+      redNgPanel.style.display = "block";
       boardCtrl.style.display = "none";
+      document.getElementById("redNgTitle").textContent =
+        `🔴 ${pStat ? pStat.name : ""} が誤答 → 全員ボード解答（10秒）`;
+      document.getElementById("redNgDesc").textContent = pending.isFirstNg
+        ? `初回誤答（0問休み）のため、${pStat ? pStat.name : ""} もこの全員ボードに参加可能です！正解者をタップして確定してください。`
+        : `${pending.nextNgCount}回目誤答（${pending.penaltyRest}問休み発生）のため、${pStat ? pStat.name : ""} はこのボードに参加できません。他の正解者をタップして確定してください。`;
+      modeHint.textContent = "※必要に応じて上の「▶ 10秒開始」を押してボード記入時間を計測してください（自動開始はしません）。";
     } else {
-      boardCtrl.style.display = "block";
-      if (finalMode === "blue") {
-        blueArea.style.display = "block";
-        document.getElementById("boardStepLabel").textContent =
-          "STEP 2：全員ボードの正解者をタップ選択（点灯者が不正解なら選ばず確定→誤答休み適用）";
-        const blueBtns = document.getElementById("bluePickerBtns");
-        blueBtns.innerHTML = "";
-        f.stats.filter(s => s.course === "Picasso").forEach(s => {
-          const b = document.createElement("button");
-          const isSel = selectedBluePid === s.id;
-          b.className = "btn " + (isSel ? "btn-primary" : "btn-outline");
-          b.style.padding = "7px 10px";
-          b.style.fontSize = "12px";
-          b.disabled = s.rest > 0 || f.isFinished;
-          b.textContent = s.name + (s.rest > 0 ? ` (休${s.rest})` : "");
-          b.addEventListener("click", () => {
-            selectedBluePid = s.id;
-            renderFinal();
-          });
-          blueBtns.appendChild(b);
-        });
+      redNgPanel.style.display = "none";
+      if (finalMode === "red") {
+        boardCtrl.style.display = "none";
+        modeHint.textContent = "※青ボタン押下から2秒以内に赤ボタンが押された場合（横取り）も、この赤ボタンモードで処理してください。";
       } else {
-        blueArea.style.display = "none";
-        document.getElementById("boardStepLabel").textContent =
-          "スルー全員ボード：正解者をタップ選択して確定（全員 +1pt・誤答ペナルティなし）";
+        boardCtrl.style.display = "block";
+        if (finalMode === "blue") {
+          blueArea.style.display = "block";
+          modeHint.textContent = "※青ボタン点灯時は Picasso 所属者のみがボード解答に参加できます（Columbusは不参加）。";
+          document.getElementById("boardStepLabel").textContent =
+            "STEP 2：Picasso ボード正解者をタップ選択（点灯者が不正解なら選ばず確定→誤答休み適用）";
+          const blueBtns = document.getElementById("bluePickerBtns");
+          blueBtns.innerHTML = "";
+          f.stats.filter(s => s.course === "Picasso").forEach(s => {
+            const b = document.createElement("button");
+            const isSel = selectedBluePid === s.id;
+            b.className = "btn " + (isSel ? "btn-primary" : "btn-outline");
+            b.style.padding = "7px 10px";
+            b.style.fontSize = "12px";
+            b.disabled = !courseReady || s.rest > 0 || f.isFinished;
+            b.textContent = s.name + (s.rest > 0 ? ` (休${s.rest})` : "");
+            b.addEventListener("click", () => {
+              selectedBluePid = s.id;
+              renderFinal(r2, courses, f);
+            });
+            blueBtns.appendChild(b);
+          });
+        } else {
+          blueArea.style.display = "none";
+          modeHint.textContent = "※スルー全員ボード：休み中を除く全員（Columbus・Picasso両方）が参加できます。";
+          document.getElementById("boardStepLabel").textContent =
+            "スルー全員ボード：正解者をタップ選択して確定（全員 +1pt・誤答ペナルティなし）";
+        }
       }
     }
 
@@ -1331,36 +1659,77 @@
     grid.innerHTML = "";
     orderedList.forEach(s => {
       const isCol = s.course === "Columbus";
+      const isPic = s.course === "Picasso";
       const isRest = s.rest > 0;
+      const isPendingNgBuzzer = pending && pending.pid === s.id;
+      const isBlockedByNewPenalty = isPendingNgBuzzer && !pending.isFirstNg;
       const isBoardSel = selectedBoardPids.has(s.id);
-      const card = document.createElement("div");
-      card.className = "p-card " + (isRest ? "resting" : (isBoardSel && finalMode !== "red" ? "selected" : (isCol ? "columbus" : "picasso")));
 
-      const badge = isRest
-        ? `<span class="p-tag tag-gray">⏸ 休あと${s.rest}問</span>`
-        : (isCol ? `<span class="p-tag tag-red">赤 Columbus</span>` : `<span class="p-tag tag-blue">青 Picasso</span>`);
+      const card = document.createElement("div");
+      let cCls = "";
+      if (isBlockedByNewPenalty) cCls = "blocked-red";
+      else if (isRest) cCls = "resting";
+      else if ((pending || finalMode !== "red") && isBoardSel) cCls = "selected";
+      else if (finalMode === "blue" && !pending && !isPic) cCls = "not-eligible";
+      else if (isCol) cCls = "columbus";
+      else if (isPic) cCls = "picasso";
+      card.className = "p-card " + cCls;
+
+      let badge = `<span class="p-tag tag-gray">未選択</span>`;
+      if (isBlockedByNewPenalty) badge = `<span class="p-tag tag-red">今回誤答・休${pending.penaltyRest}</span>`;
+      else if (isRest) badge = `<span class="p-tag tag-gray">⏸ 休あと${s.rest}問</span>`;
+      else if (isPendingNgBuzzer && pending.isFirstNg) badge = `<span class="p-tag tag-gold">初回誤答・可</span>`;
+      else if (isCol) badge = `<span class="p-tag tag-red">赤 Columbus</span>`;
+      else if (isPic) badge = `<span class="p-tag tag-blue">青 Picasso</span>`;
 
       let actionHtml = "";
-      if (finalMode === "red") {
+      if (pending) {
+        if (isRest) {
+          actionHtml = `<div style="font-size:10.5px;color:var(--muted);text-align:center;padding:8px 0;">休み中のため不参加</div>`;
+        } else if (isBlockedByNewPenalty) {
+          actionHtml = `<div style="font-size:10.5px;color:#991b1b;font-weight:800;text-align:center;padding:8px 0;">休み発生のため不参加<br>(次回${pending.penaltyRest}問休み)</div>`;
+        } else {
+          const lbl = isPendingNgBuzzer ? "+1pt (初回誤答者・可)" : "+1pt (全員ボード)";
+          actionHtml = `
+            <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:11.5px;" data-f-board="${s.id}" ${!courseReady || f.isFinished ? "disabled" : ""}>
+              ${isBoardSel ? "✅ 正解 (" + lbl + ")" : "タップで正解 (" + lbl + ")"}
+            </button>
+          `;
+        }
+      } else if (finalMode === "red") {
         if (isCol) {
-          const dis = (isRest || f.isFinished) ? "disabled" : "";
+          const dis = (!courseReady || isRest || f.isFinished) ? "disabled" : "";
           const nextRest = s.ng;
+          const ngSmall = nextRest === 0 ? "0休・ボ可" : `休${nextRest}・ボ不可`;
           actionHtml = `
             <div class="btn-pair">
-              <button class="btn-o" data-f-red="ok" data-pid="${s.id}" ${dis}>+4pt</button>
-              <button class="btn-x" data-f-red="ng" data-pid="${s.id}" ${dis}>×(休${nextRest})</button>
+              <button class="btn-o" data-f-red="ok" data-pid="${s.id}" ${dis}>+3pt</button>
+              <button class="btn-x" data-f-red="ng" data-pid="${s.id}" ${dis}>×<small>${ngSmall}</small></button>
             </div>
           `;
-        } else {
+        } else if (isPic) {
           actionHtml = `<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">Picasso（青モードで操作）</div>`;
+        } else {
+          actionHtml = `<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">コース未確定</div>`;
+        }
+      } else if (finalMode === "blue") {
+        if (!isPic) {
+          actionHtml = `<div style="font-size:11px;color:var(--muted);text-align:center;padding:8px 0;">Columbus（青点灯時は不参加）</div>`;
+        } else {
+          const dis = (!courseReady || isRest || f.isFinished) ? "disabled" : "";
+          const isBlueBuzzer = (selectedBluePid === s.id);
+          const ptLabel = isBlueBuzzer ? "+3pt (点灯者)" : "+1pt (他の青)";
+          actionHtml = `
+            <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:11.5px;" data-f-board="${s.id}" ${dis}>
+              ${isBoardSel ? "✅ 正解選択中 (" + ptLabel + ")" : "タップで正解 (" + ptLabel + ")"}
+            </button>
+          `;
         }
       } else {
-        const dis = (isRest || f.isFinished) ? "disabled" : "";
-        const isBlueBuzzer = (finalMode === "blue" && selectedBluePid === s.id);
-        const ptLabel = isBlueBuzzer ? "+2pt (点灯者)" : "+1pt (ボード)";
+        const dis = (!courseReady || isRest || f.isFinished) ? "disabled" : "";
         actionHtml = `
-          <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:12px;" data-f-board="${s.id}" ${dis}>
-            ${isBoardSel ? "✅ 正解選択中 (" + ptLabel + ")" : "タップで正解選択 (" + ptLabel + ")"}
+          <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:11.5px;" data-f-board="${s.id}" ${dis}>
+            ${isBoardSel ? "✅ 正解選択中 (+1pt)" : "タップで正解 (+1pt)"}
           </button>
         `;
       }
@@ -1390,14 +1759,24 @@
         const q = i + 1;
         let desc = "";
         if (l.mode === "red") {
-          desc = `🔴 ${displayName(state.players[l.buzzerPid])} ${l.buzzerCorrect ? "正解(+4pt)" : "誤答(×)"}`;
+          const bn = displayName(state.players[l.buzzerPid]);
+          if (l.buzzerCorrect) {
+            desc = `🔴 ${bn} 正解 (+3pt)`;
+          } else {
+            const brd = (l.boardCorrectPids || []);
+            const bNames = brd.map(pid => displayName(state.players[pid])).join(", ");
+            desc = `🔴 ${bn} 誤答 → 全員ボード 正解${brd.length}名${bNames ? " (" + bNames + ")" : ""}`;
+          }
         } else if (l.mode === "blue") {
           const bn = displayName(state.players[l.buzzerPid]);
-          const cnt = (l.boardCorrectPids || []).length;
-          const selfOk = (l.boardCorrectPids || []).includes(l.buzzerPid);
-          desc = `🔵 点灯:${bn}(${selfOk ? "+2pt" : "誤答×"}) / ボード正解${cnt}名`;
+          const brd = (l.boardCorrectPids || []);
+          const selfOk = brd.includes(l.buzzerPid);
+          const bNames = brd.map(pid => displayName(state.players[pid])).join(", ");
+          desc = `🔵 点灯:${bn}(${selfOk ? "+3pt" : "誤答×"}) / 青ボード正解${brd.length}名${bNames ? " (" + bNames + ")" : ""}`;
         } else {
-          desc = `⬜ スルーボード / 正解${(l.boardCorrectPids || []).length}名`;
+          const brd = (l.boardCorrectPids || []);
+          const bNames = brd.map(pid => displayName(state.players[pid])).join(", ");
+          desc = `⬜ スルーボード / 正解${brd.length}名${bNames ? " (" + bNames + ")" : ""}`;
         }
         return `<div class="log-item"><strong>Q${q}</strong><span>${escapeHtml(desc)}</span></div>`;
       }).reverse().join("");
@@ -1420,36 +1799,26 @@
     else updateEntryRanksUI();
     document.getElementById("roomInput").value = ROOM_ID;
     updateTvSortLabel();
-    renderR2();
-    renderFinal();
-    updateTimerDisplay();
-  }
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const r2 = computeR2();
+    const courses = computeCourses(r2);
+    const f = computeFinal(r2, courses);
+
+    renderR2(r2);
+    renderDraft(r2, courses);
+    renderFinal(r2, courses, f);
+    updateTimerDisplay();
   }
 
   // ==========================================
   // イベントリスナー
   // ==========================================
   document.querySelectorAll(".tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      currentTab = btn.dataset.tab;
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      document.getElementById("tab-" + currentTab).classList.add("active");
-      if (currentTab === "r2" || currentTab === "final") {
-        if (state.activeView !== currentTab) {
-          state.activeView = currentTab;
-          schedulePush();
-        }
-      }
-      renderAll(false);
-    });
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
   function getTvUrl() {
-    const base = location.origin + location.pathname.replace(/index\.html$/, "").replace(/\/?$/, "/");
+    const base = location.origin + location.pathname.replace(/\/[^/]*\.html$/i, "/").replace(/\/?$/, "/");
     return base + "tv.html" + (ROOM_ID !== "kqc2026" ? ("?room=" + encodeURIComponent(ROOM_ID)) : "");
   }
   document.getElementById("btnCopyTvUrl").addEventListener("click", () => {
@@ -1472,7 +1841,7 @@
   document.querySelectorAll(".sort-btn[data-fsort]").forEach(btn => {
     btn.addEventListener("click", () => {
       state.finalSort = btn.dataset.fsort;
-      renderFinal();
+      renderAll(false);
       schedulePush();
     });
   });
@@ -1509,31 +1878,79 @@
     if (ROOM_ID === "kqc2026") u.searchParams.delete("room");
     else u.searchParams.set("room", ROOM_ID);
     history.replaceState(null, "", u.toString());
-    pullFromServer(false);
-  });
-  document.getElementById("btnResetR2").addEventListener("click", () => {
-    if (!confirm("2Rのログをすべてリセットしますか？")) return;
-    state.r2Logs = [];
-    renderAll(false);
-    schedulePush();
-    showToast("2Rログをリセットしました");
-  });
-  document.getElementById("btnResetFinal").addEventListener("click", () => {
-    if (!confirm("Finalのログをすべてリセットしますか？")) return;
-    state.finalLogs = [];
-    selectedBluePid = null;
-    selectedBoardPids.clear();
-    renderAll(false);
-    schedulePush();
-    showToast("Finalログをリセットしました");
-  });
-  document.getElementById("btnResetAll").addEventListener("click", () => {
-    if (!confirm("プレイヤー名・2R・Finalの全データを初期化しますか？")) return;
     state = createInitialState();
     selectedBluePid = null;
     selectedBoardPids.clear();
+    pullFromServer(true, `ルーム「${ROOM_ID}」に切り替えました`);
+  });
+
+  document.getElementById("btnResetR2").addEventListener("click", () => {
+    const hasDownstream = state.coursePicks.length > 0 || state.finalLogs.length > 0 || Boolean(state.pendingRedNg);
+    const msg = hasDownstream
+      ? "2Rのログをリセットしますか？（コース選択・Finalの記録もあわせて初期化されます）"
+      : "2Rのログをすべてリセットしますか？";
+    if (!confirm(msg)) return;
+    state.r2Logs = [];
+    state.coursePicks = [];
+    state.finalLogs = [];
+    state.pendingRedNg = null;
+    state.timerEndAt = 0;
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    renderAll(false);
+    pushNow();
+    showToast(hasDownstream ? "2R・コース選択・Finalをリセットしました" : "2Rログをリセットしました");
+  });
+
+  function resetCourseDraft() {
+    const hasFinal = state.finalLogs.length > 0 || Boolean(state.pendingRedNg);
+    const msg = hasFinal
+      ? "コース選択をリセットしますか？（Finalの記録もあわせて初期化されます）"
+      : "コース選択をすべてリセットしますか？";
+    if (!confirm(msg)) return;
+    state.coursePicks = [];
+    state.finalLogs = [];
+    state.pendingRedNg = null;
+    state.timerEndAt = 0;
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    renderAll(false);
+    pushNow();
+    showToast(hasFinal ? "コース選択・Finalをリセットしました" : "コース選択をリセットしました");
+  }
+  document.getElementById("btnResetDraft").addEventListener("click", resetCourseDraft);
+  document.getElementById("btnDraftReset").addEventListener("click", resetCourseDraft);
+
+  document.getElementById("btnDraftUndo").addEventListener("click", () => {
+    const r2 = computeR2();
+    const courses = computeCourses(r2);
+    if (courses.validPicks.length === 0) return;
+    state.coursePicks = courses.validPicks.slice(0, -1);
+    renderAll(false);
+    pushNow();
+    showToast("コース選択を1人戻しました");
+  });
+
+  document.getElementById("btnResetFinal").addEventListener("click", () => {
+    if (!confirm("Finalのログをすべてリセットしますか？")) return;
+    state.finalLogs = [];
+    state.pendingRedNg = null;
+    state.timerEndAt = 0;
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    renderAll(false);
+    pushNow();
+    showToast("Finalログをリセットしました");
+  });
+  document.getElementById("btnResetAll").addEventListener("click", () => {
+    if (!confirm("プレイヤー名・2R・コース選択・Finalの全データを初期化しますか？")) return;
+    const prevUpdatedAt = state.updatedAt || 0;
+    state = createInitialState();
+    state.updatedAt = Math.max(Date.now(), prevUpdatedAt + 1);
+    selectedBluePid = null;
+    selectedBoardPids.clear();
     renderAll(true);
-    schedulePush();
+    pushNow();
     showToast("全データを初期化しました");
   });
 
@@ -1548,7 +1965,6 @@
     }
   }
 
-  // 2R操作（勝ち抜け/負け抜けもログに記録し、終了条件を満たしたら別ステップとして「n問終了後」を自動追加）
   function appendR2Log(entry) {
     const before = computeR2();
     if (before.isFinished || before.canFinalize) return;
@@ -1565,17 +1981,14 @@
       pushR2FinishStep(after.pendingReason, after.qCount);
     }
     state.activeView = "r2";
-    renderR2();
-    renderFinal();
+    renderAll(false);
     schedulePush();
   }
 
   document.getElementById("r2Grid").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-r2-act]");
     if (!btn || btn.disabled) return;
-    const act = btn.dataset.r2Act;
-    const pid = Number(btn.dataset.pid);
-    appendR2Log({ type: act, pid });
+    appendR2Log({ type: btn.dataset.r2Act, pid: Number(btn.dataset.pid) });
   });
   document.getElementById("btnR2Through").addEventListener("click", () => {
     appendR2Log({ type: "through" });
@@ -1583,12 +1996,11 @@
   document.getElementById("btnR2Undo").addEventListener("click", () => {
     if (state.r2Logs.length === 0) return;
     const popped = state.r2Logs.pop();
-    renderR2();
-    renderFinal();
+    renderAll(false);
     schedulePush();
     if (popped && popped.type === "finish") {
       const q = popped.afterQ !== undefined ? popped.afterQ : computeR2().qCount;
-      showToast(`「${q}問終了後」を取り消し、${q}問目の状態を表示しています`);
+      showToast(`「${q}問終了後」の確定を取り消しました`);
     } else {
       showToast("2Rを1手戻しました");
     }
@@ -1597,10 +2009,14 @@
   // Final操作
   document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.addEventListener("click", () => {
+      if (state.pendingRedNg) {
+        showToast("先に赤誤答ボードを確定または取消してください");
+        return;
+      }
       finalMode = btn.dataset.fmode;
       selectedBluePid = null;
       selectedBoardPids.clear();
-      renderFinal();
+      renderAll(false);
     });
   });
 
@@ -1609,52 +2025,155 @@
     if (redBtn && !redBtn.disabled) {
       const pid = Number(redBtn.dataset.pid);
       const isOk = redBtn.dataset.fRed === "ok";
-      state.finalLogs.push({ mode: "red", buzzerPid: pid, buzzerCorrect: isOk });
-      state.activeView = "final";
-      state.timerEndAt = 0;
-      renderFinal();
-      schedulePush();
-      updateTimerDisplay();
+      const r2 = computeR2();
+      const courses = computeCourses(r2);
+      const f = computeFinal(r2, courses);
+      const s = f.stats[pid];
+      if (!s || !courses.isComplete || f.isFinished) return;
+
+      if (isOk) {
+        state.finalLogs.push({ mode: "red", buzzerPid: pid, buzzerCorrect: true });
+        state.pendingRedNg = null;
+        state.activeView = "final";
+        state.timerEndAt = 0;
+        renderAll(false);
+        schedulePush();
+        showToast(`${s.name} 正解 (+3pt)`);
+      } else {
+        const nextNgCount = s.ng + 1;
+        const penaltyRest = Math.max(0, nextNgCount - 1);
+        state.pendingRedNg = {
+          pid,
+          isFirstNg: penaltyRest === 0,
+          nextNgCount,
+          penaltyRest
+        };
+        selectedBoardPids.clear();
+        state.activeView = "final";
+        state.timerEndAt = 0;
+        renderAll(false);
+        pushNow();
+        showToast(penaltyRest === 0
+          ? `${s.name} 初回誤答(0休・参加可)→全員ボードへ`
+          : `${s.name} ${nextNgCount}回目誤答(休${penaltyRest}・不参加)→全員ボードへ`);
+      }
       return;
     }
+
     const brdBtn = e.target.closest("button[data-f-board]");
     if (brdBtn && !brdBtn.disabled) {
       const pid = Number(brdBtn.dataset.fBoard);
       if (selectedBoardPids.has(pid)) selectedBoardPids.delete(pid);
       else selectedBoardPids.add(pid);
-      renderFinal();
+      renderAll(false);
     }
   });
 
+  // 赤誤答 → 全員ボード確定・クリア・取消
+  document.getElementById("btnCommitRedNg").addEventListener("click", () => {
+    const p = state.pendingRedNg;
+    if (!p) return;
+    const r2 = computeR2();
+    const courses = computeCourses(r2);
+    const f = computeFinal(r2, courses);
+    if (!courses.isComplete || f.isFinished) return;
+
+    const filtered = Array.from(selectedBoardPids).filter(pid => {
+      const st = f.stats[pid];
+      if (!st || st.rest > 0) return false;
+      if (pid === p.pid && !p.isFirstNg) return false;
+      return true;
+    });
+    state.finalLogs.push({
+      mode: "red",
+      buzzerPid: p.pid,
+      buzzerCorrect: false,
+      boardCorrectPids: filtered
+    });
+    state.pendingRedNg = null;
+    selectedBoardPids.clear();
+    state.activeView = "final";
+    state.timerEndAt = 0;
+    renderAll(false);
+    pushNow();
+    showToast("赤誤答→全員ボードの結果を反映しました");
+  });
+  document.getElementById("btnClearRedNgSel").addEventListener("click", () => {
+    selectedBoardPids.clear();
+    renderAll(false);
+  });
+  document.getElementById("btnCancelRedNg").addEventListener("click", () => {
+    state.pendingRedNg = null;
+    selectedBoardPids.clear();
+    state.timerEndAt = 0;
+    renderAll(false);
+    pushNow();
+    showToast("赤ボタン誤答を取り消しました");
+  });
+
+  // 青 / スルー ボード確定
   document.getElementById("btnCommitBoard").addEventListener("click", () => {
-    if (finalMode === "blue" && selectedBluePid === null) {
-      showToast("先に青ボタンが点灯したプレイヤーを選んでください");
+    const r2 = computeR2();
+    const courses = computeCourses(r2);
+    const f = computeFinal(r2, courses);
+    if (!courses.isComplete) {
+      showToast("先にコース選択を完了してください");
       return;
+    }
+    if (f.isFinished) {
+      showToast("すでに優勝が確定しています");
+      return;
+    }
+    if (finalMode === "blue") {
+      if (selectedBluePid === null) {
+        showToast("先に青ボタンが点灯した Picasso プレイヤーを選んでください");
+        return;
+      }
+      const blueStat = f.stats[selectedBluePid];
+      if (!blueStat || blueStat.course !== "Picasso" || blueStat.rest > 0) {
+        showToast("選択中の青点灯プレイヤーは現在解答できません");
+        selectedBluePid = null;
+        renderAll(false);
+        return;
+      }
+    }
+    let boardPids = Array.from(selectedBoardPids).filter(pid => f.stats[pid] && f.stats[pid].rest === 0);
+    if (finalMode === "blue") {
+      boardPids = boardPids.filter(pid => courses.byPid[pid] && courses.byPid[pid].course === "Picasso");
     }
     state.finalLogs.push({
       mode: finalMode,
       buzzerPid: finalMode === "blue" ? selectedBluePid : undefined,
-      boardCorrectPids: Array.from(selectedBoardPids)
+      boardCorrectPids: boardPids
     });
     selectedBluePid = null;
     selectedBoardPids.clear();
     state.activeView = "final";
     state.timerEndAt = 0;
-    renderFinal();
-    schedulePush();
-    updateTimerDisplay();
+    renderAll(false);
+    pushNow();
     showToast("ボード結果を反映しました");
   });
 
   document.getElementById("btnClearBoardSel").addEventListener("click", () => {
     selectedBoardPids.clear();
-    renderFinal();
+    renderAll(false);
   });
 
   document.getElementById("btnFUndo").addEventListener("click", () => {
+    selectedBluePid = null;
+    selectedBoardPids.clear();
+    if (state.pendingRedNg) {
+      state.pendingRedNg = null;
+      state.timerEndAt = 0;
+      renderAll(false);
+      pushNow();
+      showToast("赤ボタン誤答を取り消しました");
+      return;
+    }
     if (state.finalLogs.length === 0) return;
     state.finalLogs.pop();
-    renderFinal();
+    renderAll(false);
     schedulePush();
     showToast("Finalを1手戻しました");
   });
@@ -1709,15 +2228,18 @@
 
   function buildSummaryRows() {
     const r2 = computeR2();
-    const f = computeFinal(r2);
-    const rows = [["No", "プレイヤー名", "1R順位", "2R順位", "2R初期○", "2R合計○", "2R×数", "2R結果", "Finalコース", "Final獲得pt", "Final正解数", "Final誤答数", "最終順位"]];
+    const courses = computeCourses(r2);
+    const f = computeFinal(r2, courses);
+    const rows = [["No", "プレイヤー名", "1R順位", "2R順位", "2R初期○", "2R合計○", "2R×数", "2R結果", "Finalコース", "コース決定方法", "Final獲得pt", "Final正解数", "Final誤答数", "最終順位"]];
     state.players.forEach((p, idx) => {
       const s2 = r2.stats[idx];
+      const cr = courses.byPid[idx];
       const sf = f.stats[idx];
+      const methodLbl = cr ? (cr.method === "manual" ? "希望選択" : (cr.method === "auto" ? "自動決定" : "未選択")) : "未選択";
       rows.push([
         idx + 1, displayName(p), ordinal(p.r1Rank), ordinal(s2.r2Rank),
-        s2.initO, s2.o, s2.x, statusOutcomeLabel(s2.status) || "進行中",
-        sf.course, sf.pts, sf.totalOk, sf.ng, ordinal(sf.rank)
+        s2.initO, s2.o, s2.x, statusOutcomeLabel2R(s2.status) || "進行中",
+        sf.course || "未選択", methodLbl, sf.pts, sf.totalOk, sf.ng, ordinal(sf.rank)
       ]);
     });
     return rows;
@@ -1729,50 +2251,56 @@
   });
   document.getElementById("btnCopyR2").addEventListener("click", () => {
     const r2 = computeR2();
-    const rows = [["問題", "種別", "プレイヤー", "○", "×", "勝ち抜け/負け抜け", "確定順位"]];
+    const rows = [["問題", "種別", "プレイヤー", "○", "×", "結果", "確定順位"]];
     r2.logEntries.forEach(e => {
       if (e.kind === "finish") {
         if (e.resolved && e.resolved.length > 0) {
           e.resolved.forEach(r => {
-            const winLose = isWinStatus(r.status) ? "勝ち抜け" : "負け抜け";
             rows.push([
-              `${e.afterQ}問終了後`,
-              statusOutcomeLabel(r.status),
-              r.name,
-              r.o,
-              r.x,
-              winLose,
-              ordinal(r.r2Rank)
+              `${e.afterQ}問終了後`, statusOutcomeLabel2R(r.status), r.name,
+              r.o, r.x, "順位確定", ordinal(r.r2Rank)
             ]);
           });
         } else {
-          rows.push([`${e.afterQ}問終了後`, "2R終了確定", finishReasonText(e.reason), "", "", "", ""]);
+          rows.push([`${e.afterQ}問終了後`, "2R終了", finishReasonText2R(e.reason), "", "", "", ""]);
         }
       } else if (e.type === "through") {
         rows.push(["Q" + e.qNum, "スルー", "", "", "", "", ""]);
       } else {
         const winLose = e.outcome === "win" ? "勝ち抜け" : (e.outcome === "lose" ? "負け抜け" : "");
         const rankStr = e.fixedRank ? ordinal(e.fixedRank) : "";
-        rows.push([
-          "Q" + e.qNum,
-          e.type === "o" ? "○" : "×",
-          e.name,
-          e.o,
-          e.x,
-          winLose,
-          rankStr
-        ]);
+        rows.push(["Q" + e.qNum, e.type === "o" ? "○" : "×", e.name, e.o, e.x, winLose, rankStr]);
       }
     });
-    copyText(rows.map(r => r.join("\t")).join("\n"), "2Rログ(勝ち抜け/負け抜け記録付きTSV)をコピーしました");
+    copyText(rows.map(r => r.join("\t")).join("\n"), "2Rログ(TSV)をコピーしました");
+  });
+  document.getElementById("btnCopyDraft").addEventListener("click", () => {
+    const r2 = computeR2();
+    const courses = computeCourses(r2);
+    const rows = [["2R順位", "プレイヤー名", "1R順位", "2R○", "2R×", "選択コース", "決定方法"]];
+    courses.rows.forEach(r => {
+      const m = r.method === "manual" ? "希望選択" : (r.method === "auto" ? "自動決定" : "未選択");
+      rows.push([ordinal(r.r2Rank), r.name, ordinal(r.r1Rank), r.r2O, r.r2X, r.course || "未選択", m]);
+    });
+    copyText(rows.map(r => r.join("\t")).join("\n"), "コース選択(TSV)をコピーしました");
   });
   document.getElementById("btnCopyFinal").addEventListener("click", () => {
     const rows = [["問題", "モード", "点灯者", "点灯者結果", "ボード正解者"]];
     state.finalLogs.forEach((l, i) => {
       const bn = l.buzzerPid !== undefined ? displayName(state.players[l.buzzerPid]) : "";
-      const res = l.mode === "red" ? (l.buzzerCorrect ? "+4pt" : "誤答") : (l.mode === "blue" ? ((l.boardCorrectPids || []).includes(l.buzzerPid) ? "+2pt" : "誤答") : "-");
+      let modeLbl = l.mode;
+      let res = "-";
+      if (l.mode === "red") {
+        modeLbl = l.buzzerCorrect ? "赤ボタン" : "赤誤答→全員ボード";
+        res = l.buzzerCorrect ? "+3pt" : ((l.boardCorrectPids || []).includes(l.buzzerPid) ? "誤答(初回ボード+1pt)" : "誤答");
+      } else if (l.mode === "blue") {
+        modeLbl = "青ボタン→Picassoボード";
+        res = (l.boardCorrectPids || []).includes(l.buzzerPid) ? "+3pt" : "誤答";
+      } else {
+        modeLbl = "スルー→全員ボード";
+      }
       const brd = (l.boardCorrectPids || []).map(pid => displayName(state.players[pid])).join(", ");
-      rows.push(["Q" + (i + 1), l.mode, bn, res, brd]);
+      rows.push(["Q" + (i + 1), modeLbl, bn, res, brd]);
     });
     copyText(rows.map(r => r.join("\t")).join("\n"), "Finalログ(TSV)をコピーしました");
   });
