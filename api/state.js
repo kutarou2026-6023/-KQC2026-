@@ -1,4 +1,4 @@
-// Vercel Serverless Function: Upstash Redis REST API を使った状態同期（v8: serverNow付与）
+// Vercel Serverless Function: Upstash Redis REST API を使った状態同期（v9: serverNow付与）
 // 依存パッケージ不要（Node.js 18+ 標準の fetch を使用）
 
 module.exports = async function handler(req, res) {
