@@ -1,4 +1,4 @@
-// Vercel Serverless Function: Upstash Redis REST API を使った状態同期（v7: serverNow付与）
+// Vercel Serverless Function: Upstash Redis REST API を使った状態同期（v8: serverNow付与）
 // 依存パッケージ不要（Node.js 18+ 標準の fetch を使用）
 
 module.exports = async function handler(req, res) {
@@ -6,10 +6,11 @@ module.exports = async function handler(req, res) {
   res.setHeader("Pragma", "no-cache");
   res.setHeader("Expires", "0");
 
-  const REDIS_URL =
+  const REDIS_URL = (
     process.env.UPSTASH_REDIS_REST_URL ||
     process.env.KV_REST_API_URL ||
-    "";
+    ""
+  ).replace(/\/+$/, "");
   const REDIS_TOKEN =
     process.env.UPSTASH_REDIS_REST_TOKEN ||
     process.env.KV_REST_API_TOKEN ||
@@ -54,7 +55,14 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === "POST") {
-      const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+      let body = req.body;
+      if (typeof body === "string") {
+        try {
+          body = JSON.parse(body);
+        } catch (e) {
+          return res.status(400).json({ ok: false, error: "INVALID_JSON" });
+        }
+      }
       if (!body || typeof body !== "object") {
         return res.status(400).json({ ok: false, error: "INVALID_BODY" });
       }
