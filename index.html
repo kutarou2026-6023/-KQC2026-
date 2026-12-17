@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KQC2026 操作コンソール（スマホ用・v8）</title>
+<title>KQC2026 操作コンソール（スマホ用・v9）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -75,6 +75,7 @@
   }
   .btn-mini:active { background: #334155; }
   .btn-mini.accent { background: #2563eb; border-color: #3b82f6; }
+  .btn-mini.gold { background: #b45309; border-color: #f59e0b; }
 
   /* 5 Tabs */
   .tabs {
@@ -192,7 +193,7 @@
   .sort-toolbar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     background: #fff; border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 10px; margin-bottom: 10px; font-size: 12px; font-weight: 700;
+    padding: 7px 10px; margin-bottom: 8px; font-size: 12px; font-weight: 700;
   }
   .sort-btns { display: flex; gap: 5px; flex-wrap: wrap; }
   .sort-btn {
@@ -201,6 +202,9 @@
   }
   .sort-btn.active {
     background: var(--navy); color: #fff; border-color: var(--navy);
+  }
+  .sort-btn.active-gold {
+    background: var(--gold); color: #fff; border-color: var(--gold);
   }
 
   .grid-9 {
@@ -366,7 +370,7 @@
   <div class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        ピカソの卵杯 〜KQC2026〜 <span style="font-size:10px;color:#38bdf8;">v8</span>
+        ピカソの卵杯 〜KQC2026〜 <span style="font-size:10px;color:#38bdf8;">v9</span>
         <small>スマホ操作コンソール（Vercel＋Upstash同期）</small>
       </div>
       <div id="syncPill" class="sync-pill">
@@ -377,7 +381,8 @@
     <div class="tv-tools">
       <button class="btn-mini accent" id="btnCopyTvUrl">📺 TV URLコピー</button>
       <button class="btn-mini" id="btnOpenTv">📺 TVを開く</button>
-      <button class="btn-mini" id="btnTvSort">TV並び順: 席順</button>
+      <button class="btn-mini gold" id="btnTvLayout">TV配置: 3×3</button>
+      <button class="btn-mini" id="btnTvSort">TV並び順: 自動</button>
       <button class="btn-mini" id="btnPull">🔄 再読込</button>
     </div>
   </div>
@@ -494,10 +499,21 @@
     <div id="fCourseWarn"></div>
     <div id="fWinBanner"></div>
 
+    <!-- 目標点数切替 (100pt / 50pt) -->
+    <div class="sort-toolbar">
+      <span>🎯 目標点数：</span>
+      <div class="sort-btns">
+        <button class="sort-btn active-gold" data-ftarget="100">100pt先取</button>
+        <button class="sort-btn" data-ftarget="50">50pt先取</button>
+      </div>
+    </div>
+
+    <!-- カード並び順 -->
     <div class="sort-toolbar">
       <span>Final カード並び順：</span>
       <div class="sort-btns">
-        <button class="sort-btn active" data-fsort="seat">席順(1〜9)</button>
+        <button class="sort-btn active" data-fsort="course">赤→青(2R順)</button>
+        <button class="sort-btn" data-fsort="seat">席順(1〜9)</button>
         <button class="sort-btn" data-fsort="r1rank">1R順位順</button>
         <button class="sort-btn" data-fsort="r2rank">2R順位順</button>
         <button class="sort-btn" data-fsort="franks">Final順位順</button>
@@ -510,7 +526,7 @@
       <button class="mode-btn" data-fmode="through">⬜ スルーボード<br><small>全員 +1pt</small></button>
     </div>
 
-    <!-- 全モード共通ボードタイマー（Columbus表示中・赤誤答ボード中も常時操作可能） -->
+    <!-- 全モード共通ボードタイマー -->
     <div class="timer-box">
       <div>
         <div style="font-size:11px;color:#94a3b8;font-weight:700;">ボード記入タイマー（TV同期・全モード共通）</div>
@@ -536,7 +552,7 @@
     <div id="boardControl" class="card" style="display:none;">
       <div id="bluePickerArea" style="margin-bottom:10px;display:none;">
         <div style="font-size:12px;font-weight:800;margin-bottom:6px;color:var(--blue);">
-          STEP 1：青ボタンが点灯した Picasso プレイヤーを選択
+          STEP 1：青ボタンが点灯した Picasso プレイヤーを選択（2R順位順）
         </div>
         <div id="bluePickerBtns" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
       </div>
@@ -605,17 +621,28 @@
     return `(1R:${ordinal(r1Rank)})`;
   }
 
+  function compareCourseOrder(a, b) {
+    const cRank = c => c === "Columbus" ? 0 : (c === "Picasso" ? 1 : 2);
+    const ca = cRank(a.course);
+    const cb = cRank(b.course);
+    if (ca !== cb) return ca - cb;
+    if (a.r2Rank !== b.r2Rank) return a.r2Rank - b.r2Rank;
+    return a.r1Rank - b.r1Rank;
+  }
+
   function createInitialState() {
     const players = [];
     for (let i = 0; i < 9; i++) {
       players.push({ id: i, name: "", r1Rank: i + 1 });
     }
     return {
-      version: 8,
+      version: 9,
       updatedAt: Date.now(),
       activeView: "r2",     // "r2" | "draft" | "final"
-      tvSort: "seat",       // "seat" | "r1rank" | "r2rank" | "rank"
-      finalSort: "seat",    // "seat" | "r1rank" | "r2rank" | "franks"
+      tvLayout: "grid",     // "grid" (3x3) | "columns" (横1列・縦書き)
+      tvSort: "auto",       // "auto" (2R:席順 / Final:赤→青2R順) | "course" | "seat" | "r1rank" | "r2rank" | "rank"
+      finalSort: "course",  // "course" (赤→青2R順) | "seat" | "r1rank" | "r2rank" | "franks"
+      finalTarget: 100,     // 100 | 50
       players: players,
       r2Logs: [],
       coursePicks: [],      // [{ pid, course: "Columbus"|"Picasso" }]
@@ -629,13 +656,17 @@
   function normalizeLoadedState(raw) {
     const base = createInitialState();
     const s = Object.assign(base, raw || {});
-    s.version = 8;
+    s.version = 9;
     if (!Array.isArray(s.players) || s.players.length !== 9) s.players = base.players;
     if (!Array.isArray(s.r2Logs)) s.r2Logs = [];
     if (!Array.isArray(s.coursePicks)) s.coursePicks = [];
     if (!Array.isArray(s.finalLogs)) s.finalLogs = [];
     if (s.pendingRedNg && typeof s.pendingRedNg.pid !== "number") s.pendingRedNg = null;
     if (!["r2", "draft", "final"].includes(s.activeView)) s.activeView = "r2";
+    if (!["grid", "columns"].includes(s.tvLayout)) s.tvLayout = "grid";
+    if (!["auto", "course", "seat", "r1rank", "r2rank", "rank"].includes(s.tvSort)) s.tvSort = "auto";
+    if (!["course", "seat", "r1rank", "r2rank", "franks"].includes(s.finalSort)) s.finalSort = "course";
+    s.finalTarget = (Number(s.finalTarget) === 50) ? 50 : 100;
     return s;
   }
 
@@ -649,7 +680,7 @@
   let isPushing = false;
   let pushQueued = false;
 
-  // サーバー時刻同期用オフセット（serverNow ≈ Date.now() + serverClockOffsetMs）
+  // サーバー時刻同期用オフセット
   let serverClockOffsetMs = 0;
   let bestClockRtt = Infinity;
   let hasClockSync = false;
@@ -682,7 +713,7 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
   }
 
   function displayName(p) {
@@ -702,7 +733,7 @@
   }
 
   // ==========================================
-  // 2R計算（v8: 全員の1st〜9th順位決定ラウンド）
+  // 2R計算（全員の1st〜9th順位決定ラウンド）
   // ==========================================
   function sortR2Stats(stats) {
     return [...stats].sort((a, b) => {
@@ -749,7 +780,7 @@
       gotO: 0,
       o: getInitO(p.r1Rank),
       x: 0,
-      status: "active", // "active" | "win" | "lose" | "last_one" | "limit"
+      status: "active",
       finishQ: null,
       finishStep: null
     }));
@@ -883,10 +914,9 @@
   }
 
   // ==========================================
-  // コース選択計算（v8: 上位から選択、最低4・最大5名）
+  // コース選択計算（上位から選択、最低4・最大5名）
   // ==========================================
   function computeCourses(r2) {
-    const manualByPid = {};
     let colManual = 0;
     let picManual = 0;
     const validPicks = [];
@@ -899,20 +929,18 @@
     });
 
     let closedCourse = null;
-    const rows = r2.sorted.map(s2 => {
-      return {
-        pid: s2.id,
-        name: s2.name,
-        r1Rank: s2.r1Rank,
-        r2Rank: s2.r2Rank,
-        r2O: s2.o,
-        r2X: s2.x,
-        r2Status: s2.status,
-        course: null,      // "Columbus" | "Picasso" | null
-        method: "pending", // "manual" | "auto" | "pending"
-        pickOrder: null
-      };
-    });
+    const rows = r2.sorted.map(s2 => ({
+      pid: s2.id,
+      name: s2.name,
+      r1Rank: s2.r1Rank,
+      r2Rank: s2.r2Rank,
+      r2O: s2.o,
+      r2X: s2.x,
+      r2Status: s2.status,
+      course: null,
+      method: "pending",
+      pickOrder: null
+    }));
 
     let orderCounter = 0;
     let nextPid = null;
@@ -920,8 +948,7 @@
 
     for (const row of rows) {
       if (closedCourse) {
-        const autoCourse = closedCourse === "Columbus" ? "Picasso" : "Columbus";
-        row.course = autoCourse;
+        row.course = closedCourse === "Columbus" ? "Picasso" : "Columbus";
         row.method = "auto";
         continue;
       }
@@ -931,7 +958,6 @@
         row.course = chosen;
         row.method = "manual";
         row.pickOrder = orderCounter;
-        manualByPid[row.pid] = chosen;
         validPicks.push({ pid: row.pid, course: chosen });
         if (chosen === "Columbus") colManual++;
         else picManual++;
@@ -962,9 +988,10 @@
   }
 
   // ==========================================
-  // Final計算（v8: クロス・フリーズ・チャンス）
+  // Final計算（100pt / 50pt先取切り替え対応）
   // ==========================================
   function computeFinal(r2, courses) {
+    const targetPts = (Number(state.finalTarget) === 50) ? 50 : 100;
     const stats = state.players.map(p => {
       const r2s = r2.stats[p.id];
       const cr = courses.byPid[p.id];
@@ -1055,10 +1082,10 @@
     sorted.forEach((s, idx) => { s.rank = idx + 1; });
 
     const maxPts = Math.max(...stats.map(s => s.pts));
-    const isFinished = maxPts >= 100;
+    const isFinished = maxPts >= targetPts;
     const winner = isFinished ? sorted[0] : null;
 
-    return { stats, sorted, qCount: state.finalLogs.length, maxPts, isFinished, winner };
+    return { stats, sorted, qCount: state.finalLogs.length, maxPts, targetPts, isFinished, winner };
   }
 
   // ==========================================
@@ -1554,11 +1581,17 @@
       <span class="chip ${f.isFinished ? "chip-green" : ""}">${qChipText}</span>
       <span class="chip chip-red">赤 ${courses.colTotal}名</span>
       <span class="chip chip-blue">青 ${courses.picTotal}名</span>
-      <span class="chip" style="background:#b45309;">トップ: ${f.maxPts} / 100pt</span>
+      <span class="chip" style="background:#b45309;">トップ: ${f.maxPts} / ${f.targetPts}pt</span>
     `;
 
     document.getElementById("btnCommitBoard").disabled = !courseReady || f.isFinished;
     document.getElementById("btnCommitRedNg").disabled = !courseReady || f.isFinished;
+
+    // 目標点数ボタン表示更新
+    document.querySelectorAll(".sort-btn[data-ftarget]").forEach(btn => {
+      const isAct = Number(btn.dataset.ftarget) === f.targetPts;
+      btn.classList.toggle("active-gold", isAct);
+    });
 
     const warnEl = document.getElementById("fCourseWarn");
     if (!courseReady) {
@@ -1576,7 +1609,7 @@
 
     const winEl = document.getElementById("fWinBanner");
     if (f.isFinished && f.winner) {
-      winEl.innerHTML = `<div class="banner banner-win">👑 100pt到達！優勝：${escapeHtml(f.winner.name)}（${f.winner.pts}pt / 総正解${f.winner.totalOk}回）</div>`;
+      winEl.innerHTML = `<div class="banner banner-win">👑 ${f.targetPts}pt到達！優勝：${escapeHtml(f.winner.name)}（${f.winner.pts}pt / 総正解${f.winner.totalOk}回）</div>`;
     } else {
       winEl.innerHTML = "";
     }
@@ -1623,7 +1656,9 @@
             "STEP 2：Picasso ボード正解者をタップ選択（点灯者が不正解なら選ばず確定→誤答休み適用）";
           const blueBtns = document.getElementById("bluePickerBtns");
           blueBtns.innerHTML = "";
-          f.stats.filter(s => s.course === "Picasso").forEach(s => {
+          // Picassoメンバーを2R順位順で並べる（実際の席順と一致）
+          const picassoOrdered = f.stats.filter(s => s.course === "Picasso").sort(compareCourseOrder);
+          picassoOrdered.forEach(s => {
             const b = document.createElement("button");
             const isSel = selectedBluePid === s.id;
             b.className = "btn " + (isSel ? "btn-primary" : "btn-outline");
@@ -1647,7 +1682,9 @@
     }
 
     let orderedList = [...f.stats];
-    if (state.finalSort === "r1rank") {
+    if (state.finalSort === "course") {
+      orderedList.sort(compareCourseOrder);
+    } else if (state.finalSort === "r1rank") {
       orderedList.sort((a, b) => a.r1Rank - b.r1Rank);
     } else if (state.finalSort === "r2rank") {
       orderedList.sort((a, b) => a.r2Rank - b.r2Rank);
@@ -1784,21 +1821,25 @@
   }
 
   function tvSortLabelText(sortKey) {
+    if (sortKey === "auto") return "自動(Final赤→青)";
+    if (sortKey === "course") return "赤→青(2R順)";
     if (sortKey === "r1rank") return "1R順位順";
     if (sortKey === "r2rank") return "2R順位順";
     if (sortKey === "rank") return "現在順位順";
     return "席順";
   }
 
-  function updateTvSortLabel() {
+  function updateTvToolLabels() {
     document.getElementById("btnTvSort").textContent = "TV並び順: " + tvSortLabelText(state.tvSort);
+    document.getElementById("btnTvLayout").textContent =
+      "TV配置: " + (state.tvLayout === "columns" ? "横1列(縦書)" : "3×3");
   }
 
   function renderAll(rebuildEntry) {
     if (rebuildEntry) buildEntryList();
     else updateEntryRanksUI();
     document.getElementById("roomInput").value = ROOM_ID;
-    updateTvSortLabel();
+    updateTvToolLabels();
 
     const r2 = computeR2();
     const courses = computeCourses(r2);
@@ -1827,15 +1868,54 @@
   document.getElementById("btnOpenTv").addEventListener("click", () => {
     window.open(getTvUrl(), "_blank");
   });
+  document.getElementById("btnTvLayout").addEventListener("click", () => {
+    state.tvLayout = (state.tvLayout === "columns") ? "grid" : "columns";
+    updateTvToolLabels();
+    pushNow();
+    showToast("TV画面を「" + (state.tvLayout === "columns" ? "横1列・縦書き" : "3×3グリッド") + "」に切り替えました");
+  });
   document.getElementById("btnTvSort").addEventListener("click", () => {
-    const order = ["seat", "r1rank", "r2rank", "rank"];
+    const order = ["auto", "course", "seat", "r1rank", "r2rank", "rank"];
     const nextIdx = (order.indexOf(state.tvSort) + 1) % order.length;
     state.tvSort = order[nextIdx];
-    updateTvSortLabel();
-    schedulePush();
+    updateTvToolLabels();
+    pushNow();
     showToast("TV画面の並び順を「" + tvSortLabelText(state.tvSort) + "」に変更しました");
   });
   document.getElementById("btnPull").addEventListener("click", () => pullFromServer(false));
+
+  // Final 目標点数切替 (100pt / 50pt)
+  document.querySelectorAll(".sort-btn[data-ftarget]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const nextTarget = Number(btn.dataset.ftarget) === 50 ? 50 : 100;
+      if (state.finalTarget === nextTarget) return;
+
+      const r2 = computeR2();
+      const courses = computeCourses(r2);
+      const fNow = computeFinal(r2, courses);
+
+      if (nextTarget === 50 && fNow.maxPts >= 50) {
+        if (!confirm(`現在すでに50pt以上のプレイヤー（トップ ${fNow.maxPts}pt）がいるため、50pt先取に切り替えると即座に試合終了（優勝確定）となります。切り替えますか？`)) {
+          return;
+        }
+        state.pendingRedNg = null;
+        state.timerEndAt = 0;
+        selectedBluePid = null;
+        selectedBoardPids.clear();
+      }
+
+      state.finalTarget = nextTarget;
+      renderAll(false);
+      pushNow();
+
+      const fAfter = computeFinal(computeR2(), computeCourses(computeR2()));
+      if (fAfter.isFinished && fAfter.winner) {
+        showToast(`50pt先取へ切替 → 試合終了！優勝：${fAfter.winner.name}（${fAfter.winner.pts}pt）`);
+      } else {
+        showToast(`Final目標を「${nextTarget}pt先取」に切り替えました`);
+      }
+    });
+  });
 
   // Final 並び順切替
   document.querySelectorAll(".sort-btn[data-fsort]").forEach(btn => {
@@ -2230,7 +2310,7 @@
     const r2 = computeR2();
     const courses = computeCourses(r2);
     const f = computeFinal(r2, courses);
-    const rows = [["No", "プレイヤー名", "1R順位", "2R順位", "2R初期○", "2R合計○", "2R×数", "2R結果", "Finalコース", "コース決定方法", "Final獲得pt", "Final正解数", "Final誤答数", "最終順位"]];
+    const rows = [["No", "プレイヤー名", "1R順位", "2R順位", "2R初期○", "2R合計○", "2R×数", "2R結果", "Finalコース", "コース決定方法", `Final獲得pt(目標${f.targetPts})`, "Final正解数", "Final誤答数", "最終順位"]];
     state.players.forEach((p, idx) => {
       const s2 = r2.stats[idx];
       const cr = courses.byPid[idx];
