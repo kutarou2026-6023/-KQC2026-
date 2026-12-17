@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KQC2026 テレビ投影用スコアボード（v8）</title>
+<title>KQC2026 テレビ投影用スコアボード（v9）</title>
 <style>
   :root {
     --bg: #070d19;
@@ -29,25 +29,25 @@
   }
 
   .wrap {
-    display: flex; flex-direction: column; height: 100vh; padding: 2vh 2.5vw; gap: 1.6vh;
+    display: flex; flex-direction: column; height: 100vh; padding: 2vh 2.2vw; gap: 1.5vh;
   }
 
   /* Header */
   .tv-header {
     display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 2px solid var(--border); padding-bottom: 1.1vh;
+    border-bottom: 2px solid var(--border); padding-bottom: 1vh;
   }
   .tv-title {
     display: flex; align-items: baseline; gap: 14px;
   }
   .tv-title h1 {
-    margin: 0; font-size: clamp(20px, 2.7vw, 40px); font-weight: 900;
+    margin: 0; font-size: clamp(20px, 2.6vw, 38px); font-weight: 900;
     letter-spacing: 0.04em;
     background: linear-gradient(90deg, #fff, #93c5fd);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .round-badge {
-    font-size: clamp(13px, 1.4vw, 22px); font-weight: 900;
+    font-size: clamp(13px, 1.35vw, 22px); font-weight: 900;
     padding: 4px 14px; border-radius: 8px;
     background: #1e3a8a; color: #dbeafe; border: 1px solid #3b82f6;
   }
@@ -56,7 +56,7 @@
 
   .tv-meta {
     display: flex; align-items: center; gap: 12px;
-    font-size: clamp(12px, 1.35vw, 20px); font-weight: 800;
+    font-size: clamp(12px, 1.3vw, 20px); font-weight: 800;
   }
   .meta-pill {
     background: var(--panel); border: 1px solid var(--border);
@@ -75,7 +75,7 @@
   .overlay-banner {
     display: none;
     padding: 1vh 2vw; border-radius: 12px; text-align: center;
-    font-size: clamp(17px, 2.2vw, 34px); font-weight: 900;
+    font-size: clamp(17px, 2.1vw, 32px); font-weight: 900;
     line-height: 1.25;
   }
   .overlay-banner.win {
@@ -92,31 +92,45 @@
   .overlay-banner.redng {
     display: block;
     background: #450a0a; border: 3px solid #ef4444; color: #fecaca;
-    font-size: clamp(15px, 1.8vw, 28px);
+    font-size: clamp(15px, 1.75vw, 26px);
   }
   .banner-sub {
-    display: block; font-size: clamp(12px, 1.3vw, 20px); color: #fde68a; margin-top: 3px;
+    display: block; font-size: clamp(12px, 1.25vw, 19px); color: #fde68a; margin-top: 3px;
   }
 
-  /* 3x3 Grid */
+  /* =========================================================
+     LAYOUT 1: 3x3 GRID (Default)
+     ========================================================= */
   .tv-grid {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    gap: 1.7vh 1.5vw;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 1.6vh 1.4vw;
     min-height: 0;
   }
 
+  /* =========================================================
+     LAYOUT 2: 9-COLUMN VERTICAL PLATES (横1列・縦書き)
+     ========================================================= */
+  .tv-grid.layout-columns {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: 0.9vw;
+  }
+
+  /* Common Card Styles */
   .tv-card {
     background: var(--panel);
     border: 2.5px solid var(--border);
     border-radius: 16px;
-    padding: 1.4vh 1.5vw;
+    padding: 1.4vh 1.4vw;
     display: flex; flex-direction: column; justify-content: space-between;
     position: relative;
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     overflow: hidden;
+    min-width: 0;
+    min-height: 0;
   }
   .tv-card.win-2r {
     border-color: var(--gold);
@@ -152,6 +166,7 @@
     box-shadow: 0 0 30px rgba(245,158,11,0.6), inset 0 0 30px rgba(245,158,11,0.25);
   }
 
+  /* 3x3 Card Internals */
   .c-top {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
   }
@@ -214,6 +229,158 @@
   }
   .dot-x.filled { color: var(--blue); text-shadow: 0 0 8px var(--blue); }
 
+  /* =========================================================
+     9-Column Vertical Card Internals
+     ========================================================= */
+  .tv-card.col-card {
+    border-radius: 14px;
+    padding: 1.2vh 0.55vw 1.4vh;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8vh;
+  }
+  .vc-head {
+    width: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 0.45vh;
+    flex-shrink: 0;
+  }
+  .vc-badge {
+    width: 100%; text-align: center;
+    font-size: clamp(9.5px, 0.85vw, 14px); font-weight: 900;
+    padding: 4px 3px; border-radius: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vc-sub {
+    font-size: clamp(9px, 0.78vw, 13px); font-weight: 700; color: var(--muted);
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .vc-name-box {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    padding: 0.4vh 0;
+  }
+  .vc-name-vert {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: clamp(16px, 2.05vw, 35px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    line-height: 1.1;
+    max-height: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 2R Vertical Dots (Bottom-up点灯) */
+  .vc-r2-bottom {
+    width: 100%;
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    align-items: end;
+    border-top: 1px solid rgba(148,163,184,0.18);
+    padding-top: 1vh;
+  }
+  .vc-meter-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    gap: 0.7vh;
+  }
+  .vc-dot-stack {
+    display: flex; flex-direction: column-reverse; align-items: center;
+  }
+  .vc-dot-stack.stack-o { gap: 0.5vh; }
+  .vc-dot-stack.stack-x { gap: 0.85vh; }
+  .vdot-o {
+    width: clamp(12px, 1.95vh, 23px);
+    height: clamp(12px, 1.95vh, 23px);
+    border-radius: 50%;
+    border: 2px solid #475569;
+    background: rgba(15, 23, 42, 0.5);
+  }
+  .vdot-o.filled {
+    background: var(--red); border-color: #fca5a5; box-shadow: 0 0 8px var(--red);
+  }
+  .vdot-o.init {
+    background: var(--gold); border-color: #fde68a; box-shadow: 0 0 6px rgba(245,158,11,0.55);
+  }
+  .vdot-x {
+    font-size: clamp(15px, 2.35vh, 28px);
+    font-weight: 900; line-height: 0.92;
+    color: #334155;
+  }
+  .vdot-x.filled {
+    color: var(--blue); text-shadow: 0 0 10px var(--blue);
+  }
+  .vc-num {
+    font-size: clamp(17px, 1.7vw, 28px); font-weight: 900; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .vc-num small { font-size: 0.55em; margin-left: 1px; color: var(--muted); }
+
+  /* Final Vertical Meter (Bottom-up ゲージ) */
+  .vc-final-bottom {
+    width: 100%;
+    flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 0.75vh;
+    border-top: 1px solid rgba(148,163,184,0.18);
+    padding-top: 1vh;
+  }
+  .v-prog-track {
+    width: clamp(22px, 2.3vw, 36px);
+    height: clamp(72px, 18vh, 190px);
+    background: #1e293b;
+    border: 1.5px solid #334155;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    position: relative;
+  }
+  .v-prog-track::after {
+    content: "";
+    position: absolute; left: 0; right: 0; top: 50%;
+    border-top: 1px dashed rgba(255,255,255,0.22);
+    pointer-events: none;
+  }
+  .v-prog-fill {
+    width: 100%;
+    border-radius: 999px;
+    transition: height 0.35s ease;
+  }
+  .v-prog-red { background: linear-gradient(0deg, #b91c1c, #f87171); }
+  .v-prog-blue { background: linear-gradient(0deg, #1d4ed8, #60a5fa); }
+  .v-prog-gold { background: linear-gradient(0deg, #d97706, #fde047); }
+
+  .vc-fscore {
+    font-size: clamp(22px, 2.4vw, 42px); font-weight: 900; line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .vc-fscore small { font-size: 0.42em; color: var(--muted); margin-left: 2px; }
+  .vc-fsub {
+    font-size: clamp(10px, 0.9vw, 15px); font-weight: 800; color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Draft Vertical Bottom */
+  .vc-draft-bottom {
+    width: 100%;
+    flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 0.8vh;
+    border-top: 1px solid rgba(148,163,184,0.18);
+    padding-top: 1vh;
+  }
+  .vc-draft-course {
+    font-size: clamp(12px, 1.15vw, 19px); font-weight: 900; text-align: center;
+    line-height: 1.25;
+  }
+
+  /* Bottom-right Controls */
   .tv-controls {
     position: fixed; bottom: 14px; right: 16px;
     display: flex; gap: 8px; opacity: 0.25; transition: opacity 0.2s;
@@ -247,6 +414,7 @@
 </div>
 
 <div class="tv-controls">
+  <button class="ctrl-btn" id="btnLayoutCycle">配置: 自動連動</button>
   <button class="ctrl-btn" id="btnModeCycle">表示: 自動連動</button>
   <button class="ctrl-btn" id="btnSpeed">更新: 0.5秒</button>
   <button class="ctrl-btn" id="btnFullscreen">⛶ 全画面</button>
@@ -258,14 +426,13 @@
 
   const params = new URLSearchParams(location.search);
   const ROOM_ID = (params.get("room") || "kqc2026").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || "kqc2026";
-
-  // スマホで「終了！」と言った瞬間にPC側が遅れて見えないよう0.1秒先読み補正
   const TV_SYNC_LEAD_MS = 100;
 
   let state = null;
   let lastUpdatedAt = 0;
   let lastRenderCache = null;
-  let forceView = "auto"; // "auto" | "r2" | "draft" | "final"
+  let forceView = "auto";    // "auto" | "r2" | "draft" | "final"
+  let forceLayout = "auto";  // "auto" | "grid" | "columns"
   let pollMs = 500;
   let pollTimer = null;
   let isPolling = false;
@@ -322,6 +489,14 @@
   }
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+  function compareCourseOrder(a, b) {
+    const cRank = c => c === "Columbus" ? 0 : (c === "Picasso" ? 1 : 2);
+    const ca = cRank(a.course);
+    const cb = cRank(b.course);
+    if (ca !== cb) return ca - cb;
+    if (a.r2Rank !== b.r2Rank) return a.r2Rank - b.r2Rank;
+    return a.r1Rank - b.r1Rank;
   }
 
   function sortR2Stats(stats) {
@@ -440,6 +615,7 @@
   }
 
   function computeFinal(st, r2, courses) {
+    const targetPts = (Number(st.finalTarget) === 50) ? 50 : 100;
     const stats = st.players.map(p => ({
       id: p.id, name: displayName(p), r1Rank: p.r1Rank,
       r2Rank: r2.stats[p.id].r2Rank,
@@ -489,20 +665,27 @@
     });
     sorted.forEach((s, i) => { s.rank = i + 1; });
     const maxPts = Math.max(...stats.map(s => s.pts));
-    return { stats, sorted, qCount: (st.finalLogs || []).length, maxPts, isFinished: maxPts >= 100, winner: maxPts >= 100 ? sorted[0] : null };
+    const isFinished = maxPts >= targetPts;
+    return { stats, sorted, qCount: (st.finalLogs || []).length, maxPts, targetPts, isFinished, winner: isFinished ? sorted[0] : null };
   }
 
   function render() {
     if (!state) return;
     const view = forceView === "auto" ? (state.activeView || "r2") : forceView;
+    const layout = forceLayout === "auto" ? (state.tvLayout === "columns" ? "columns" : "grid") : forceLayout;
+    const isCols = (layout === "columns");
+
     const r2 = computeR2(state);
     const courses = computeCourses(state, r2);
     const f = computeFinal(state, r2, courses);
-    lastRenderCache = { r2, courses, f, view };
+    lastRenderCache = { r2, courses, f, view, layout };
 
     const badge = document.getElementById("roundBadge");
     const qEl = document.getElementById("qCounter");
     const grid = document.getElementById("tvGrid");
+    grid.className = "tv-grid" + (isCols ? " layout-columns" : "");
+
+    const sortKey = state.tvSort || "auto";
 
     if (view === "r2") {
       badge.textContent = "2R : 7○3×";
@@ -515,22 +698,60 @@
         qEl.textContent = `問題 ${r2.qCount} / 50  ｜  勝抜 ${r2.winCount} / 負抜 ${r2.loseCount}`;
       }
 
-      let list = [...r2.stats];
-      if (state.tvSort === "r1rank") list.sort((a, b) => a.r1Rank - b.r1Rank);
-      else if (state.tvSort === "r2rank") list.sort((a, b) => a.r2Rank - b.r2Rank);
-      else if (state.tvSort === "rank") list = [...r2.sorted];
+      let list = r2.stats.map(s => Object.assign({}, s, { course: courses.byPid[s.id] ? courses.byPid[s.id].course : null }));
+      if (sortKey === "r1rank") list.sort((a, b) => a.r1Rank - b.r1Rank);
+      else if (sortKey === "r2rank") list.sort((a, b) => a.r2Rank - b.r2Rank);
+      else if (sortKey === "course") list.sort(compareCourseOrder);
+      else if (sortKey === "rank") list.sort((a, b) => a.r2Rank - b.r2Rank);
+      // "auto" and "seat" keep original seat order (1..9) in 2R
 
       grid.innerHTML = list.map(s => {
         const cls = s.status === "win" ? "win-2r"
           : (s.status === "lose" ? "lose-2r"
           : ((s.status === "limit" || s.status === "last_one") ? "limit-2r" : ""));
         const ord2 = ordinal(s.r2Rank);
-        let tag = `<span class="c-badge b-gray">2R ${ord2}</span>`;
-        if (s.status === "win") tag = `<span class="c-badge b-gold">★ ${ord2} 勝ち抜け</span>`;
-        else if (s.status === "lose") tag = `<span class="c-badge b-gray">× ${ord2} 負け抜け</span>`;
-        else if (s.status === "last_one") tag = `<span class="c-badge b-green">${ord2} 残存確定</span>`;
-        else if (s.status === "limit") tag = `<span class="c-badge b-green">${ord2} 判定確定</span>`;
-        else if (s.o === 6) tag = `<span class="c-badge b-gold">🔥 リーチ</span>`;
+
+        let tagCls = "b-gray";
+        let tagText = `2R ${ord2}`;
+        let shortTagText = `2R ${ord2}`;
+        if (s.status === "win") { tagCls = "b-gold"; tagText = `★ ${ord2} 勝ち抜け`; shortTagText = `★${ord2} 勝抜`; }
+        else if (s.status === "lose") { tagCls = "b-gray"; tagText = `× ${ord2} 負け抜け`; shortTagText = `×${ord2} 負抜`; }
+        else if (s.status === "last_one") { tagCls = "b-green"; tagText = `${ord2} 残存確定`; shortTagText = `${ord2} 確定`; }
+        else if (s.status === "limit") { tagCls = "b-green"; tagText = `${ord2} 判定確定`; shortTagText = `${ord2} 判定`; }
+        else if (s.o === 6) { tagCls = "b-gold"; tagText = `🔥 リーチ`; shortTagText = `🔥リーチ`; }
+
+        if (isCols) {
+          let oDots = "";
+          for (let i = 1; i <= 7; i++) {
+            const dCls = i <= s.initO ? "vdot-o init" : (i <= s.o ? "vdot-o filled" : "vdot-o");
+            oDots += `<span class="${dCls}"></span>`;
+          }
+          let xDots = "";
+          for (let i = 1; i <= 3; i++) {
+            xDots += `<span class="vdot-x ${i <= s.x ? "filled" : ""}">×</span>`;
+          }
+          return `
+            <div class="tv-card col-card ${cls}">
+              <div class="vc-head">
+                <div class="vc-badge ${tagCls}">${shortTagText}</div>
+                <div class="vc-sub">${escapeHtml(formatR1Sub(s.r1Rank))}</div>
+              </div>
+              <div class="vc-name-box">
+                <div class="vc-name-vert">${escapeHtml(s.name)}</div>
+              </div>
+              <div class="vc-r2-bottom">
+                <div class="vc-meter-col">
+                  <div class="vc-dot-stack stack-o">${oDots}</div>
+                  <div class="vc-num" style="color:${s.status === "win" ? '#fbbf24' : '#fff'};">${s.o}<small>○</small></div>
+                </div>
+                <div class="vc-meter-col">
+                  <div class="vc-dot-stack stack-x">${xDots}</div>
+                  <div class="vc-num" style="color:${s.status === "lose" ? '#60a5fa' : '#94a3b8'};">${s.x}<small>×</small></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
 
         let oDots = "";
         for (let i = 1; i <= 7; i++) {
@@ -541,7 +762,6 @@
         for (let i = 1; i <= 3; i++) {
           xDots += `<span class="dot-x ${i <= s.x ? "filled" : ""}">×</span>`;
         }
-
         return `
           <div class="tv-card ${cls}">
             <div class="c-top">
@@ -549,7 +769,7 @@
                 <div class="c-name">${escapeHtml(s.name)}</div>
                 <div class="c-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))}</div>
               </div>
-              ${tag}
+              <span class="c-badge ${tagCls}">${tagText}</span>
             </div>
             <div class="c-mid">
               <div class="big-score" style="color:${s.status === "win" ? '#fbbf24' : '#fff'};">${s.o}<small>○</small></div>
@@ -574,18 +794,45 @@
         const isNext = r2.isFinished && !courses.isComplete && courses.nextPid === r.pid;
         const cls = r.course === "Columbus" ? "columbus"
           : (r.course === "Picasso" ? "picasso" : (isNext ? "draft-next" : ""));
-        let tag = `<span class="c-badge b-gray">2R ${ordinal(r.r2Rank)}</span>`;
-        let bodyTxt = `<div class="draft-big-course" style="color:#64748b;">待機中</div>`;
+        let tagCls = "b-gray";
+        let tagText = `2R ${ordinal(r.r2Rank)}`;
+        let courseLabel = "待機中";
+        let courseColor = "#64748b";
         if (r.course === "Columbus") {
-          tag = `<span class="c-badge b-red">${r.method === "auto" ? "自動決定" : "選択済"}</span>`;
-          bodyTxt = `<div class="draft-big-course" style="color:#f87171;">🔴 Columbus</div>`;
+          tagCls = "b-red";
+          tagText = r.method === "auto" ? "自動決定" : "選択済";
+          courseLabel = "🔴 Columbus";
+          courseColor = "#f87171";
         } else if (r.course === "Picasso") {
-          tag = `<span class="c-badge b-blue">${r.method === "auto" ? "自動決定" : "選択済"}</span>`;
-          bodyTxt = `<div class="draft-big-course" style="color:#60a5fa;">🔵 Picasso</div>`;
+          tagCls = "b-blue";
+          tagText = r.method === "auto" ? "自動決定" : "選択済";
+          courseLabel = "🔵 Picasso";
+          courseColor = "#60a5fa";
         } else if (isNext) {
-          tag = `<span class="c-badge b-gold">選択中</span>`;
-          bodyTxt = `<div class="draft-big-course" style="color:#fbbf24;">コース選択中…</div>`;
+          tagCls = "b-gold";
+          tagText = "選択中";
+          courseLabel = "コース選択中…";
+          courseColor = "#fbbf24";
         }
+
+        if (isCols) {
+          return `
+            <div class="tv-card col-card ${cls}">
+              <div class="vc-head">
+                <div class="vc-badge ${tagCls}">${tagText}</div>
+                <div class="vc-sub">2R:${ordinal(r.r2Rank)} · 1R:${ordinal(r.r1Rank)}</div>
+              </div>
+              <div class="vc-name-box">
+                <div class="vc-name-vert">${escapeHtml(r.name)}</div>
+              </div>
+              <div class="vc-draft-bottom">
+                <div class="vc-draft-course" style="color:${courseColor};">${courseLabel}</div>
+                <div class="vc-fsub">2R: ${r.r2O}○${r.r2X}×</div>
+              </div>
+            </div>
+          `;
+        }
+
         return `
           <div class="tv-card ${cls}">
             <div class="c-top">
@@ -593,26 +840,33 @@
                 <div class="c-name">${escapeHtml(r.name)}</div>
                 <div class="c-r1-sub">2R:${ordinal(r.r2Rank)} · ${escapeHtml(formatR1Sub(r.r1Rank))}</div>
               </div>
-              ${tag}
+              <span class="c-badge ${tagCls}">${tagText}</span>
             </div>
-            ${bodyTxt}
+            <div class="draft-big-course" style="color:${courseColor};">${courseLabel}</div>
             <div class="sub-score" style="text-align:center;">2R成績：${r.r2O}○${r.r2X}×</div>
           </div>
         `;
       }).join("");
     } else {
-      badge.textContent = "FINAL : 100pt先取";
+      badge.textContent = `FINAL : ${f.targetPts}pt先取`;
       badge.className = "round-badge final";
       qEl.className = f.isFinished ? "meta-pill finished" : "meta-pill";
       qEl.textContent = f.isFinished
         ? `🏁 全 ${f.qCount} 問終了  ｜  優勝 ${f.winner ? f.winner.pts : f.maxPts}pt`
-        : `第 ${f.qCount + 1} 問目  ｜  トップ ${f.maxPts} / 100pt`;
+        : `第 ${f.qCount + 1} 問目  ｜  トップ ${f.maxPts} / ${f.targetPts}pt`;
 
       const pending = state.pendingRedNg;
       let list = [...f.stats];
-      if (state.tvSort === "r1rank") list.sort((a, b) => a.r1Rank - b.r1Rank);
-      else if (state.tvSort === "r2rank") list.sort((a, b) => a.r2Rank - b.r2Rank);
-      else if (state.tvSort === "rank") list = [...f.sorted];
+      if (sortKey === "auto" || sortKey === "course") {
+        list.sort(compareCourseOrder);
+      } else if (sortKey === "r1rank") {
+        list.sort((a, b) => a.r1Rank - b.r1Rank);
+      } else if (sortKey === "r2rank") {
+        list.sort((a, b) => a.r2Rank - b.r2Rank);
+      } else if (sortKey === "rank") {
+        list = [...f.sorted];
+      }
+      // "seat" keeps original seat order (1..9)
 
       grid.innerHTML = list.map(s => {
         const isCol = s.course === "Columbus";
@@ -626,17 +880,41 @@
           : (isBlockedByNew ? "blocked-red"
           : (isRest ? "resting" : (isCol ? "columbus" : (isPic ? "picasso" : ""))));
 
-        let tag = `<span class="c-badge b-gray">未選択</span>`;
-        if (isWin) tag = `<span class="c-badge b-gold">👑 優勝</span>`;
-        else if (isBlockedByNew) tag = `<span class="c-badge b-red">誤答・不参加(休${pending.penaltyRest})</span>`;
-        else if (isRest) tag = `<span class="c-badge b-gray">⏸ あと${s.rest}問休み</span>`;
-        else if (isPendingNgBuzzer && pending.isFirstNg) tag = `<span class="c-badge b-gold">初回誤答・参加可</span>`;
-        else if (isCol) tag = `<span class="c-badge b-red">赤 Columbus</span>`;
-        else if (isPic) tag = `<span class="c-badge b-blue">青 Picasso</span>`;
+        let tagCls = "b-gray";
+        let tagText = "未選択";
+        let shortTagText = "未選択";
+        if (isWin) { tagCls = "b-gold"; tagText = "👑 優勝"; shortTagText = "👑 優勝"; }
+        else if (isBlockedByNew) { tagCls = "b-red"; tagText = `誤答・不参加(休${pending.penaltyRest})`; shortTagText = `誤答・休${pending.penaltyRest}`; }
+        else if (isRest) { tagCls = "b-gray"; tagText = `⏸ あと${s.rest}問休み`; shortTagText = `⏸ 休${s.rest}問`; }
+        else if (isPendingNgBuzzer && pending.isFirstNg) { tagCls = "b-gold"; tagText = "初回誤答・参加可"; shortTagText = "初回・可"; }
+        else if (isCol) { tagCls = "b-red"; tagText = "赤 Columbus"; shortTagText = "Columbus"; }
+        else if (isPic) { tagCls = "b-blue"; tagText = "青 Picasso"; shortTagText = "Picasso"; }
 
-        const pct = Math.min(100, s.pts);
+        const pct = Math.min(100, (s.pts / f.targetPts) * 100);
+
+        if (isCols) {
+          const vpCls = isWin ? "v-prog-gold" : (isCol ? "v-prog-red" : "v-prog-blue");
+          return `
+            <div class="tv-card col-card ${cls}">
+              <div class="vc-head">
+                <div class="vc-badge ${tagCls}">${shortTagText}</div>
+                <div class="vc-sub">1R:${ordinal(s.r1Rank)} · 2R:${ordinal(s.r2Rank)}</div>
+              </div>
+              <div class="vc-name-box">
+                <div class="vc-name-vert">${escapeHtml(s.name)}</div>
+              </div>
+              <div class="vc-final-bottom">
+                <div class="v-prog-track">
+                  <div class="v-prog-fill ${vpCls}" style="height:${pct}%;"></div>
+                </div>
+                <div class="vc-fscore">${s.pts}<small>pt</small></div>
+                <div class="vc-fsub">${ordinal(s.rank)} / 正解${s.totalOk}</div>
+              </div>
+            </div>
+          `;
+        }
+
         const pCls = isWin ? "prog-gold" : (isCol ? "prog-red" : "prog-blue");
-
         return `
           <div class="tv-card ${cls}">
             <div class="c-top">
@@ -644,7 +922,7 @@
                 <div class="c-name">${escapeHtml(s.name)}</div>
                 <div class="c-r1-sub">${escapeHtml(formatR1Sub(s.r1Rank))} · 2R:${ordinal(s.r2Rank)}</div>
               </div>
-              ${tag}
+              <span class="c-badge ${tagCls}">${tagText}</span>
             </div>
             <div class="c-mid">
               <div class="big-score">${s.pts}<small>pt</small></div>
@@ -662,7 +940,7 @@
     const el = document.getElementById("overlayBanner");
     if (view === "final" && f.isFinished && f.winner) {
       el.className = "overlay-banner win";
-      el.textContent = `👑 優勝：${f.winner.name}（${f.winner.pts} pt / 総正解 ${f.winner.totalOk} 回）`;
+      el.textContent = `👑 ${f.targetPts}pt到達！優勝：${f.winner.name}（${f.winner.pts} pt / 総正解 ${f.winner.totalOk} 回）`;
       return;
     }
 
@@ -743,6 +1021,14 @@
     }
   }, 50);
 
+  document.getElementById("btnLayoutCycle").addEventListener("click", (e) => {
+    const order = ["auto", "grid", "columns"];
+    const next = order[(order.indexOf(forceLayout) + 1) % order.length];
+    forceLayout = next;
+    const lbl = next === "auto" ? "自動連動" : next === "grid" ? "3×3固定" : "横1列固定";
+    e.target.textContent = "配置: " + lbl;
+    render();
+  });
   document.getElementById("btnModeCycle").addEventListener("click", (e) => {
     const order = ["auto", "r2", "draft", "final"];
     const next = order[(order.indexOf(forceView) + 1) % order.length];
