@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KQC2026 テレビ投影用スコアボード（v9）</title>
+<title>KQC2026 テレビ投影用スコアボード（v9.3）</title>
 <style>
   :root {
     --bg: #070d19;
@@ -637,7 +637,7 @@
             stats.forEach(p => {
               if (wasRest[p.id]) return;
               if (p.id === s.id && penalty > 0) return;
-              if (bSet.has(p.id)) { p.pts += 1; p.totalOk++; }
+              if (bSet.has(p.id)) { p.pts += (p.course === "Picasso") ? 2 : 1; p.totalOk++; }
             });
           }
         }
@@ -655,7 +655,7 @@
         });
       } else if (log.mode === "through") {
         const bSet = new Set(log.boardCorrectPids || []);
-        stats.forEach(s => { if (!wasRest[s.id] && bSet.has(s.id)) { s.pts += 1; s.totalOk++; } });
+        stats.forEach(s => { if (!wasRest[s.id] && bSet.has(s.id)) { s.pts += (s.course === "Picasso") ? 2 : 1; s.totalOk++; } });
       }
     }
     const sorted = [...stats].sort((a, b) => {
@@ -968,7 +968,7 @@
 
     if (pendingSub) {
       el.className = "overlay-banner redng";
-      el.textContent = pendingSub + " → 全員ボード解答へ！";
+      el.textContent = pendingSub + " → 全員ボード解答へ！（赤+1pt／青+2pt）";
       return;
     }
 

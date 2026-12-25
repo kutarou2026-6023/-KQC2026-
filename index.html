@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KQC2026 操作コンソール（スマホ用・v9）</title>
+<title>KQC2026 操作コンソール（スマホ用・v9.3）</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -370,7 +370,7 @@
   <div class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        ピカソの卵杯 〜KQC2026〜 <span style="font-size:10px;color:#38bdf8;">v9</span>
+        ピカソの卵杯 〜KQC2026〜 <span style="font-size:10px;color:#38bdf8;">v9.3</span>
         <small>スマホ操作コンソール（Vercel＋Upstash同期）</small>
       </div>
       <div id="syncPill" class="sync-pill">
@@ -523,17 +523,17 @@
     <div class="mode-bar">
       <button class="mode-btn active-red" data-fmode="red">🔴 赤ボタン<br><small>正解+3 / 誤答→全ボ</small></button>
       <button class="mode-btn" data-fmode="blue">🔵 青→ボード<br><small>点灯+3 / 他青+1</small></button>
-      <button class="mode-btn" data-fmode="through">⬜ スルーボード<br><small>全員 +1pt</small></button>
+      <button class="mode-btn" data-fmode="through">⬜ スルーボード<br><small>赤+1 / 青+2</small></button>
     </div>
 
     <!-- 全モード共通ボードタイマー -->
     <div class="timer-box">
       <div>
         <div style="font-size:11px;color:#94a3b8;font-weight:700;">ボード記入タイマー（TV同期・全モード共通）</div>
-        <div id="timerDisplay" class="timer-val">10.0s</div>
+        <div id="timerDisplay" class="timer-val">15.0s</div>
       </div>
       <div style="display:flex;gap:6px;">
-        <button class="btn btn-primary" style="padding:7px 12px;font-size:12px;" id="btnTimerStart">▶ 10秒開始</button>
+        <button class="btn btn-primary" style="padding:7px 12px;font-size:12px;" id="btnTimerStart">▶ 15秒開始</button>
         <button class="btn btn-outline" style="padding:7px 10px;font-size:12px;" id="btnTimerReset">リセット</button>
       </div>
     </div>
@@ -1031,7 +1031,7 @@
               if (wasResting[p.id]) return;
               if (p.id === s.id && penalty > 0) return;
               if (bSet.has(p.id)) {
-                p.pts += 1;
+                p.pts += (p.course === "Picasso") ? 2 : 1;
                 p.brdOk++;
                 p.totalOk++;
               }
@@ -1066,7 +1066,7 @@
         stats.forEach(s => {
           if (wasResting[s.id]) return;
           if (bSet.has(s.id)) {
-            s.pts += 1;
+            s.pts += (s.course === "Picasso") ? 2 : 1;
             s.brdOk++;
             s.totalOk++;
           }
@@ -1637,11 +1637,11 @@
       redNgPanel.style.display = "block";
       boardCtrl.style.display = "none";
       document.getElementById("redNgTitle").textContent =
-        `🔴 ${pStat ? pStat.name : ""} が誤答 → 全員ボード解答（10秒）`;
+        `🔴 ${pStat ? pStat.name : ""} が誤答 → 全員ボード解答（15秒・赤+1pt／青+2pt）`;
       document.getElementById("redNgDesc").textContent = pending.isFirstNg
         ? `初回誤答（0問休み）のため、${pStat ? pStat.name : ""} もこの全員ボードに参加可能です！正解者をタップして確定してください。`
         : `${pending.nextNgCount}回目誤答（${pending.penaltyRest}問休み発生）のため、${pStat ? pStat.name : ""} はこのボードに参加できません。他の正解者をタップして確定してください。`;
-      modeHint.textContent = "※必要に応じて上の「▶ 10秒開始」を押してボード記入時間を計測してください（自動開始はしません）。";
+      modeHint.textContent = "※必要に応じて上の「▶ 15秒開始」を押してボード記入時間を計測してください（自動開始はしません）。";
     } else {
       redNgPanel.style.display = "none";
       if (finalMode === "red") {
@@ -1676,7 +1676,7 @@
           blueArea.style.display = "none";
           modeHint.textContent = "※スルー全員ボード：休み中を除く全員（Columbus・Picasso両方）が参加できます。";
           document.getElementById("boardStepLabel").textContent =
-            "スルー全員ボード：正解者をタップ選択して確定（全員 +1pt・誤答ペナルティなし）";
+            "スルー全員ボード：正解者をタップ選択して確定（赤 +1pt／青 +2pt・誤答ペナルティなし）";
         }
       }
     }
@@ -1726,7 +1726,7 @@
         } else if (isBlockedByNewPenalty) {
           actionHtml = `<div style="font-size:10.5px;color:#991b1b;font-weight:800;text-align:center;padding:8px 0;">休み発生のため不参加<br>(次回${pending.penaltyRest}問休み)</div>`;
         } else {
-          const lbl = isPendingNgBuzzer ? "+1pt (初回誤答者・可)" : "+1pt (全員ボード)";
+          const lbl = isPendingNgBuzzer ? "+1pt (初回誤答者・可)" : (isPic ? "+2pt (青・全員ボード)" : "+1pt (赤・全員ボード)");
           actionHtml = `
             <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:11.5px;" data-f-board="${s.id}" ${!courseReady || f.isFinished ? "disabled" : ""}>
               ${isBoardSel ? "✅ 正解 (" + lbl + ")" : "タップで正解 (" + lbl + ")"}
@@ -1764,9 +1764,10 @@
         }
       } else {
         const dis = (!courseReady || isRest || f.isFinished) ? "disabled" : "";
+        const thrLbl = isPic ? "+2pt (青)" : "+1pt (赤)";
         actionHtml = `
           <button class="btn ${isBoardSel ? "btn-green" : "btn-outline"}" style="width:100%;padding:9px 4px;font-size:11.5px;" data-f-board="${s.id}" ${dis}>
-            ${isBoardSel ? "✅ 正解選択中 (+1pt)" : "タップで正解 (+1pt)"}
+            ${isBoardSel ? "✅ 正解選択中 (" + thrLbl + ")" : "タップで正解 (" + thrLbl + ")"}
           </button>
         `;
       }
@@ -2258,11 +2259,11 @@
     showToast("Finalを1手戻しました");
   });
 
-  // 10秒タイマー（サーバー時刻同期＋即時送信）
+  // 15秒タイマー（サーバー時刻同期＋即時送信）
   function updateTimerDisplay() {
     const el = document.getElementById("timerDisplay");
     if (!state.timerEndAt) {
-      el.textContent = "10.0s";
+      el.textContent = "15.0s";
       el.classList.remove("urgent");
       return;
     }
@@ -2278,7 +2279,7 @@
   document.getElementById("btnTimerStart").addEventListener("click", () => {
     state.activeView = "final";
     state.timerClockBase = hasClockSync ? "server" : "local";
-    state.timerEndAt = Math.round((hasClockSync ? getServerNow() : Date.now()) + 10000);
+    state.timerEndAt = Math.round((hasClockSync ? getServerNow() : Date.now()) + 15000);
     pushNow();
     updateTimerDisplay();
   });
